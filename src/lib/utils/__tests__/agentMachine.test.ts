@@ -1,6 +1,6 @@
 /** @file src/lib/utils/__tests__/agentMachine.test.ts */
 import { describe, it, expect } from 'vitest';
-import { AGENT_MACHINES, pinnedMachine, withPin } from '../agentMachine';
+import { AGENT_MACHINES, machinesFor, pinnedMachine, withPin } from '../agentMachine';
 import { todoEditSchema } from '../cardHelpers';
 import { buildTaskFile } from '$lib/server/taskfile';
 
@@ -8,8 +8,23 @@ const KAREL = 'karelsaega1992@gmail.com';
 const TAMBET = 'tkrinal@gmail.com';
 
 describe('agent machines', () => {
-	it('offers the Windows runner, Tambet’s tservo and the cloud alongside the others', () => {
-		expect(AGENT_MACHINES).toEqual(['mac', 'karel', 'dell', 'windows', 'tservo', 'cloud']);
+	it('offers the Windows runner, Tambet’s tservo, Kaspar’s mate and the cloud alongside the others', () => {
+		expect(AGENT_MACHINES).toEqual(['mac', 'karel', 'dell', 'windows', 'tservo', 'mate', 'cloud']);
+	});
+
+	it('lists Kaspar’s MateBook in his dropdown only', () => {
+		expect(machinesFor(' Kaspar@E-stonia.co.uk ')).toContain('mate');
+		expect(machinesFor('someone@example.com')).not.toContain('mate');
+		expect(machinesFor(null)).toEqual(AGENT_MACHINES.filter((m) => m !== 'mate'));
+	});
+
+	it('writes a mate card as the line the MateBook’s runner takes', () => {
+		expect(
+			todoEditSchema.safeParse({ title: 'x', priority: null, agent_machine: 'mate' }).success
+		).toBe(true);
+		expect(buildTaskFile({ id: 'abc', title: 'x', content: 'y', agent_machine: 'mate' })).toContain(
+			'> Machine: mate'
+		);
 	});
 
 	it('writes a tservo card as the line Tambet’s runner takes', () => {

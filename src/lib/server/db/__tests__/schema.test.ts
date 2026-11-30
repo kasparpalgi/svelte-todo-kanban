@@ -52,27 +52,31 @@ describe('D1 schema', () => {
 		expect(() => db.exec(`UPDATE todos SET priority = NULL`)).not.toThrow();
 	});
 
-	it('takes tservo as an agent machine, and still refuses one no runner answers to', () => {
+	it('takes tservo and mate as agent machines, and still refuses one no runner answers to', () => {
 		expect(() => db.exec(`UPDATE todos SET agent_machine = 'tservo'`)).not.toThrow();
+		expect(() => db.exec(`UPDATE todos SET agent_machine = 'mate'`)).not.toThrow();
 		expect(() => db.exec(`UPDATE todos SET agent_machine = 'pi'`)).toThrow(/CHECK/);
 	});
 
-	it('rebuilds todos for the tservo CHECK without cascading to its children (#268)', () => {
-		db = new DatabaseSync(':memory:');
-		db.exec('PRAGMA foreign_keys = ON');
-		files.filter((f) => f < '0004').forEach(apply);
-		db.exec(`INSERT INTO users (id, username) VALUES ('u1', 'ann');
+	it.each(['0004_todos_agent_machine_tservo.sql', '0005_todos_agent_machine_mate.sql'])(
+		'rebuilds todos in %s without cascading to its children (#268)',
+		(rebuild) => {
+			db = new DatabaseSync(':memory:');
+			db.exec('PRAGMA foreign_keys = ON');
+			files.filter((f) => f < rebuild).forEach(apply);
+			db.exec(`INSERT INTO users (id, username) VALUES ('u1', 'ann');
 			INSERT INTO boards (id, user_id, name, alias) VALUES ('b1', 'u1', 'Board', 'board');
 			INSERT INTO lists (id, board_id, name, sort_order) VALUES ('l1', 'b1', 'To do', 1);
 			INSERT INTO todos (id, user_id, list_id, title, alias) VALUES ('t1', 'u1', 'l1', 'Card', 'card');
 			INSERT INTO comments (id, todo_id, user_id, content) VALUES ('c1', 't1', 'u1', 'Hi');`);
-		apply('0004_todos_agent_machine_tservo.sql');
-		expect(one(`SELECT count(*) AS n FROM comments`).n).toBe(1);
-		expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
-		// the children still point at the new todos: deleting the card cascades
-		db.exec(`DELETE FROM todos WHERE id = 't1'`);
-		expect(one(`SELECT count(*) AS n FROM comments`).n).toBe(0);
-	});
+			apply(rebuild);
+			expect(one(`SELECT count(*) AS n FROM comments`).n).toBe(1);
+			expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+			// the children still point at the new todos: deleting the card cascades
+			db.exec(`DELETE FROM todos WHERE id = 't1'`);
+			expect(one(`SELECT count(*) AS n FROM comments`).n).toBe(0);
+		}
+	);
 
 	it('deleting a board cascades to its lists, cards and comments', () => {
 		db.exec(`INSERT INTO comments (id, todo_id, user_id, content) VALUES ('c1', 't1', 'u1', 'Hi')`);

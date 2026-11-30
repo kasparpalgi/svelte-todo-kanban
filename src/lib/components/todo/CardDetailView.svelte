@@ -10,7 +10,7 @@
 	import { upgradeStore } from '$lib/stores/upgrade.svelte';
 	import { displayMessage } from '$lib/stores/errorSuccess.svelte';
 	import { todoEditSchema, getPriorityColor, getPriorityLabel } from '$lib/utils/cardHelpers';
-	import { AGENT_MACHINES, pinnedMachine } from '$lib/utils/agentMachine';
+	import { machinesFor, pinnedMachine } from '$lib/utils/agentMachine';
 	import { formatLocaleDate } from '$lib/utils/dateTime.svelte';
 	import { parseDate } from '@internationalized/date';
 	import { cn } from '$lib/utils';
@@ -701,7 +701,7 @@
 							<option value={pinned}>{$t(`card.agent_machine_${pinned}`)}</option>
 						{:else}
 							<option value={null}>{$t('card.agent_machine_auto')}</option>
-							{#each AGENT_MACHINES as machine (machine)}
+							{#each machinesFor(user?.email) as machine (machine)}
 								<option value={machine}>{$t(`card.agent_machine_${machine}`)}</option>
 							{/each}
 						{/if}

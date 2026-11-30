@@ -615,6 +615,7 @@
     "agent_machine_dell": "Dell Ubuntu",
     "agent_machine_windows": "Karel Windows",
     "agent_machine_tservo": "Tambet Omarchy",
+    "agent_machine_mate": "Kaspar MateBook",
     "agent_machine_cloud": "Cloud (Claude Code)",
     "agent_plan_first_label": "Plan first — approve before code",
     "attachments": "Attachments",

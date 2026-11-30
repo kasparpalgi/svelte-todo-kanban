@@ -3,11 +3,19 @@
 /**
  * The machines a runner answers to, in dropdown order; see `> Machine:` in the task file.
  * `windows` is the WSL runner on the Windows PC (karel2). `tservo` is Tambet's Omarchy PC.
- * `cloud` is no computer: the
+ * `mate` is Kaspar's MateBook laptop (Omarchy), offered to Kaspar only. `cloud` is no computer: the
  * runner with `cloud` on sends the task to a Claude Code cloud session, and it comes back
  * as a pull request (svelte-hasura-boilerplate#86).
  */
-export const AGENT_MACHINES = ['mac', 'karel', 'dell', 'windows', 'tservo', 'cloud'] as const;
+export const AGENT_MACHINES = [
+	'mac',
+	'karel',
+	'dell',
+	'windows',
+	'tservo',
+	'mate',
+	'cloud'
+] as const;
 
 export type AgentMachine = (typeof AGENT_MACHINES)[number];
 
@@ -19,6 +27,17 @@ export type AgentMachine = (typeof AGENT_MACHINES)[number];
 const PINNED: Record<string, AgentMachine> = {
 	'karelsaega1992@gmail.com': 'windows',
 	'tkrinal@gmail.com': 'tservo'
+};
+
+/** Someone's own computer: their dropdown lists it, nobody else's does. */
+const PRIVATE: Partial<Record<AgentMachine, string>> = {
+	mate: 'kaspar@e-stonia.co.uk'
+};
+
+/** The machines `email`'s dropdown lists, after Auto. */
+export const machinesFor = (email?: string | null): AgentMachine[] => {
+	const me = (email ?? '').trim().toLowerCase();
+	return AGENT_MACHINES.filter((m) => !PRIVATE[m] || PRIVATE[m] === me);
 };
 
 export const pinnedMachine = (email?: string | null): AgentMachine | null =>
