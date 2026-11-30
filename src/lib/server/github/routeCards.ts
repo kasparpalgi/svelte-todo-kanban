@@ -166,12 +166,27 @@ export async function markComment(ctx: UserCtx, commentId: string, githubComment
 	);
 }
 
-export async function setTaskPath(ctx: UserCtx, id: string, path: string) {
-	if (!ctx.d1) return serverRequest(UPDATE_TASK_FILE_PATH, { id, path });
+/** The task file path onto the card, with any other field that changes in the same step. */
+export async function setTaskPath(
+	ctx: UserCtx,
+	id: string,
+	path: string,
+	more: Partial<typeof todos.$inferInsert> = {}
+) {
+	if (!ctx.d1) {
+		if (!Object.keys(more).length) return serverRequest(UPDATE_TASK_FILE_PATH, { id, path });
+		const _set = { task_file_path: path, ...more };
+		return serverRequest(UPDATE_TODOS, { where: { id: { _eq: id } }, _set });
+	}
 	const { boardId } = await requireCard(ctx as D1Ctx, id, canEdit);
 	await written(
 		ctx as D1Ctx,
-		[ctx.d1.update(todos).set({ task_file_path: path }).where(eq(todos.id, id))],
+		[
+			ctx.d1
+				.update(todos)
+				.set({ task_file_path: path, ...more })
+				.where(eq(todos.id, id))
+		],
 		[boardId]
 	);
 }
