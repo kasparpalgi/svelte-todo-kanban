@@ -22,3 +22,5 @@ Until this Kanban accepts null, the runner falls back to the floor (kanban-runne
    `0`. Re-cost them from `usage_by_model` × `claude_model_pricing` (per-mtok input, output,
    cache_read, cache_write; tokens / 1e6), on whichever backend is live. One SQL update or
    a one-off script will do.
+
+_GitHub issue #269 — end the commit subject with `(#269)`._
