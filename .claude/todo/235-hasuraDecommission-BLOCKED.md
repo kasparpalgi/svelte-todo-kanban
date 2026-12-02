@@ -114,3 +114,47 @@ The 7-day watch from #234 is done. Measured 2026-12-02 ~15:00 UTC:
   is connected, leave it to the owner.
 - Stripe's webhook was never configured. That is separate from Hasura; see
   `271-stripeWebhookSecret.md`.
+
+## Results (2026-12-02, mac; cut short by the usage limit)
+
+**Summary** — Steps 1–3 are done; step 4 (deploy and live checklist) is NOT finished. **Do not
+delete the Hetzner apps yet.**
+
+1. **Callers:** production doesn't call Hasura. The nginx logs on `sh` go back to 29 Nov
+   06:48 (rotation). Since then the only GraphQL POSTs came from team machines (UA `node`, 30 Nov:
+   522 from this Mac `84.50.53.83`, 484 from `88.196.28.142`), plus #234's 2 checks today. That was
+   local dev / local e2e, which read Hasura because `.env` had no `DATA_BACKEND`. Everything else is
+   `/healthz` and scanners. Postgres is still frozen: the newest row is 2026-11-25 20:02 UTC. The
+   runner (klarity-claude-kit `origin/main`) and the extension code have no Hasura calls.
+2. **Dump:** `pg_dumpall` of the todzz Postgres, gzip -9, **3,367,377 bytes, SHA-256
+   `d5a388732ba5670190a1e8dc1427fd51afe0609eec5b5336dc23b6bee24068f9`**, verified by reading it back.
+   It's in a **new private R2 bucket `todzz-backups` (EU), key
+   `hasura/todzz-postgres-final-2026-12-02.sql.gz`**. It isn't in `R2_BUCKET_NAME` (`todzz`), because
+   that bucket has public r2.dev access and the dump holds OAuth tokens and password hashes.
+3. **Code (`e07ee5e`):** the `DATA_BACKEND` switch is gone, every server path is D1-only, and these
+   are deleted: `hasura/`, `codegen.ts`, `fix-imports.cjs`, the Hasura client, the webhook and password
+   paths, `@auth/hasura-adapter`, `graphql-request`, `@graphql-codegen/*`, `scripts/d1`, and the
+   contract tests. New `npm run db:local` fills the local D1 from staging, so local dev and e2e use D1.
+   `CLAUDE.md` and `.env.example` are updated. `npm run check` 0/0; vitest 74 files, 690 passed; local
+   e2e on D1 31/32 (the log-viewer "reset filters" test is flaky: it failed 1 of 3 repeats).
+4. **Deploy:** the first deploy of `e07ee5e` failed at `npm ci` (lock file out of sync for npm 10).
+   It's fixed in the next commit. Production still runs the previous build (on D1).
+
+**Left for the next run (re-queue this file):**
+- Confirm `deploy-cloudflare.yml` is green for the lock-fix commit. Then delete the Worker secrets
+  `DATA_BACKEND`, `HASURA_ADMIN_SECRET`, `API_ENDPOINT` and `API_ENDPOINT_DEV` (production only;
+  staging has none). After this deploy the code no longer reads them.
+- Run the live checklist: `E2E_BASE_URL=https://www.todzz.eu npx playwright test`, plus one Google
+  sign-in (needs a browser).
+- Remove the Hasura keys from the Mac's `.env`. Write follow-ups: (a) the D1 runs become the ops'
+  `run` and the old Hasura op bodies plus `documents.ts` go; (b) swap the `src/lib/graphql/generated`
+  types for own types, drop `graphql`, and drop the `PUBLIC_API_*` lines in the deploy workflow
+  (needs a token with `workflow` scope); (c) **security:** `/api/calendar-event` trusts `userId` from
+  the body without checking the session. Update the memory notes.
+- Then write "You can now delete the todzz Hasura and Postgres apps from CapRover on Hetzner".
+
+**Files changed** — see `e07ee5e` (63 files plus `hasura/`) and the lock-file commit. Outside git:
+R2 bucket `todzz-backups` and the dump in it.
+**Verification** — as in items 1–4 above; the production deploy is not yet verified.
+**Deviations** — the dump is in its own private bucket, not `R2_BUCKET_NAME`; the run was cut short
+by the usage limit.
