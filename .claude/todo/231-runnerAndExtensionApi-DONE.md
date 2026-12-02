@@ -169,6 +169,14 @@ What I did today:
   - `getBoards`: 2 boards.
   - `createNote` on `tests-board`: saved, and `getNotes` lists it.
   - I then deleted the note from D1 (1 row), and 0 such notes are left.
+- **Deploy:** `fcadb93` went out through `deploy-cloudflare.yml` (run 46899151349, success).
+  Live checks of `POST https://www.todzz.eu/api/runner/upload`:
+  - no auth: 401;
+  - the real Hasura admin secret: **401**, so the fallback is gone;
+  - the runner token without a file: 400 `todo_id and file are required`, so the token is
+    accepted and nothing was written.
+
+  `/api/runner/board` with the token: 200.
 - **Leftovers:** `grep -r "servicehost\|adminSecret"` over the runner folder (including
   `config.json`) on all five machines finds only `herdr.servicehost.io`. That is the herdr
   phone app's host, not Hasura. The same grep over `chrome-extension/` finds nothing. No
