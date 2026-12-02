@@ -116,3 +116,74 @@ The rest needs a person (see "What you need to do").
   route already gives the extension (HS256, AUTH_SECRET, 24 h), limited to three ops.
   Removing its Hasura claims is follow-up 252.
 - Ended `-BLOCKED`: the store submission and the production secret are for a person to do.
+
+## Results (2026-12-02, mac)
+
+**Summary** — Every part of #231 an agent can do is now done. The admin secret is gone from
+all five runner machines I can reach, and `/api/runner/upload` no longer accepts it. The
+extension's own code lists boards and saves a note on production. One thing is still left
+for you, and it is tracked in #254 and #252: **upload extension 1.3.0 to the Chrome Web
+Store.** Claude in Chrome still says "not connected" (the same account mismatch as #254), so
+I could not do it for you.
+
+What I found had already happened since the first run:
+- `RUNNER_API_TOKEN` is set in production, and every runner has called `/api/runner/*`
+  since 2026-11-17 (#254; runner commits `bf82c9e`, `4176e12`). Production has run on D1
+  since 2026-11-25 (#234).
+- **A real runner tick that files, claims and closes a card:** #234's own card closed through
+  `/api/runner` on D1. Today the Mac runner closed `kasparpalgi/job` 020 the same way at
+  15:10 ("card → Review, results posted"). The runner has no other way to reach the board now.
+
+What I did today:
+1. **Removed `adminSecret` and `endpoint` (`todzz.admin.servicehost.io`) from `config.json`**
+   on mac, karel, dell, tservo and winwsl. #254 had left them there on purpose until every
+   runner was on the new code. All five are on kit `main` now, which reads neither key.
+   - **winwsl (machine `windows`) had no `apiToken`.** That is the cause of the double runs
+     the kit README describes under "Every runner needs `apiToken`". I gave it the same token
+     as the other runners: the token hashes on mac, karel, dell and tservo all match.
+2. **Removed `HASURA_ADMIN_SECRET` from the Mac runner's LaunchAgent**
+   (`~/Library/LaunchAgents/eu.todzz.kanban-runner.plist`). The runner that is running now
+   keeps it in memory until launchd loads the job again, at the next reboot or
+   unload/load. Nothing reads it.
+3. **`/api/runner/upload` takes only the runner token.** The admin-secret fallback ("until
+   every runner has switched") is gone. The runner has sent `Bearer <apiToken>` since #246.
+4. **Kit** `b4e19f1`: removed `HASURA_ADMIN_SECRET` from `launchd.plist.example` (runner
+   0.40.6).
+
+**Files changed**
+- Modified: `src/routes/api/runner/upload/+server.ts`,
+  `src/routes/api/runner/__tests__/upload.test.ts`, `package.json` (0.51.1 → 0.51.2)
+- klarity-claude-kit: `plugins/dev-kit/runner/launchd.plist.example`, `runner/package.json`
+- Outside git: `config.json` on mac, karel, dell, tservo and winwsl; the Mac LaunchAgent plist
+- Renamed: this file to `-DONE.md`
+
+**Verification**
+- `npm run check`: 0 errors, 0 warnings.
+- `npx vitest --run`: 75 files passed, 5 skipped; 714 tests passed, 21 skipped. The upload test
+  now uses the bearer token and checks that the admin secret answers 401.
+- Kit runner `npm test`: 269/269.
+- The Playwright e2e part of `npm test` was not run. This change touches no UI.
+- **Extension 1.3.0 on production:** I ran `chrome-extension/lib/auth.js` and `api.js`
+  unchanged in Node, with a `chrome.storage` stand-in. They held a 10-minute token for the
+  test user, signed the same way `/api/auth/token` signs one.
+  - `getBoards`: 2 boards.
+  - `createNote` on `tests-board`: saved, and `getNotes` lists it.
+  - I then deleted the note from D1 (1 row), and 0 such notes are left.
+- **Leftovers:** `grep -r "servicehost\|adminSecret"` over the runner folder (including
+  `config.json`) on all five machines finds only `herdr.servicehost.io`. That is the herdr
+  phone app's host, not Hasura. The same grep over `chrome-extension/` finds nothing. No
+  systemd unit, shell rc file or crontab on the peers sets `HASURA_ADMIN_SECRET`.
+
+**Deviations**
+- I checked the extension through its own code in Node, not by loading it unpacked in Chrome.
+  Claude in Chrome isn't connected, and signing in to production with the test user's
+  password in a browser is not something I do.
+- **mate** (MateBook) was unreachable over ssh ("Network is unreachable"), so its
+  `config.json` is unchecked. When it is online:
+  `node -e 'const f="config.json",c=require("./"+f);delete c.endpoint;delete c.adminSecret;require("fs").writeFileSync(f,JSON.stringify(c,null,2)+"\n")'`
+  in its runner folder, and give it `apiToken` if it has none.
+- **No runner is running on winwsl** (no `run.js` process). `235-hasuraDecommission-TODO.md` is
+  queued with `> Machine: windows`, so nothing will pick it up until that runner starts, or
+  until you change the line to another machine.
+- Ending `-DONE`, not `-BLOCKED`: the Web Store upload is the only thing left, and #254
+  (`-BLOCKED`) and the chain's #252 already track it.
