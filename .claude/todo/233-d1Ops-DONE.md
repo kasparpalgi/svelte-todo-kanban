@@ -135,3 +135,17 @@ rest into five Backlog follow-ups.
   is stable. Without it, Hasura and D1 returned tied rows in different orders.
 - Staging latency is 70–200 ms per op against 45–110 ms on production. I did not measure
   CPU; that is in 245 and #236.
+
+### Re-run 2026-12-02 — nothing left to do
+
+`/todo 233` was run again, but the file was already `-DONE.md`. This run checked that the
+deferred "done when" is now met by the follow-ups:
+- **Every op is on D1:** `ops/d1/index.ts` has a D1 loader for each of the 81 ops in
+  `ops/loaders.ts`, so no op answers 501 any more. The slices were done in 241, 257, 258,
+  259, 260 (cards, in `archive/`), 264 and 265.
+- **Staging on D1 alone:** `260-d1StagingProof-DONE.md` shows the e2e suite at 32 of 32 and
+  a manual pass as the test user, with no Hasura calls.
+- **Production:** it was cut over to D1 in `bacc382` (#234, 2026-11-25). That goes past this
+  task's "production still on Hasura" step, which was only the state planned for this phase.
+
+No code changed and no version bump.
