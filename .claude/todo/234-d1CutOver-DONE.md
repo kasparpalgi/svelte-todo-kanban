@@ -243,3 +243,73 @@ event or cron triggers, and today's D1 writes were 291 (all staging).
   left for you (items 1 and 4). The 7-day watch moved to #235.
 - Chain: next is `252-dropHasuraJwt`. It needs extension 1.3.0 in the Web Store, and only you
   can upload it. `235` needs the date 2026-12-02. So I queued nothing.
+
+## Results (re-run 2026-12-02, mac)
+
+**Summary** — **The cut-over is done and held for 7 days, so this file is now `-DONE`.** The
+items still open went to #235 and a new Backlog card; none of them is about the move itself.
+The rollback window closed at about 21:10 UTC on 11-25, so from here it is forward-fix only.
+No code changed.
+
+What I checked against the five "What you need to do" items above:
+
+1. **Google sign-in: still not run on D1.** Workers Logs since the switch show 2 sign-ins
+   (`Initial sign in`), both by password. There were no `/auth/callback/google` requests. Claude
+   in Chrome has no browser connected, so I couldn't run it either. People stay signed in on
+   their old JWT cookies: `AUTH_SECRET` didn't change, and nothing is read from a sessions
+   table. The adapter's Google link and lookup are covered by #259's tests. **Moved to #235's
+   live checklist.**
+2. **Extension 1.3.0: unknown.** Postgres is still frozen: no `notes`, `todos`,
+   `comments` or `logs` row is newer than the switch. So extension 1.2.0 hasn't saved a note
+   into the old database. `252-dropHasuraJwt` stays in the Backlog until you confirm 1.3.0 is
+   live in the Web Store.
+3. **Stripe webhook: still not configured.** `/api/billing/webhook` still answers `503
+   Webhook not configured`, and there is no `STRIPE_WEBHOOK_SECRET` in `.env` or the Worker's
+   secrets. No user has a `stripe_customer_id`, so nobody has been affected yet. It was never
+   part of the move, so it now has its own Backlog card: `271-stripeWebhookSecret.md`.
+4. **Invitation accept: works on D1 in real use.** 3 invitations were sent and accepted on
+   D1 between 11-27 and 11-28, by existing users. **Push: no new data.** There are no new
+   `push_subscriptions` and no new `notifications` since the switch. That isn't a sign of a
+   break: there was 1 notification in all of November before it.
+5. **The 7-day watch** (moved to #235, done here because 7 days have now passed):
+   - **D1 `todzz`:** busiest day 2.28M rows read (11-30) and 23,672 written (11-30). Free is
+     5M / 100k.
+   - **Worker:** 61,376 OK requests, **0 `exceededCpu` (1102)**, 0 exceptions, CPU p50 4.5 ms.
+   The per-day numbers are in #235.
+
+**The 235 file had lost the cut-over notes.** The Kanban re-queue (`b5e0cbc`) rebuilt
+`235-hasuraDecommission-TODO.md` from the card. That dropped its "Chain off Hetzner" section and
+"Notes from #234", including this warning: deleting the `DATA_BACKEND` secret before the code
+stops reading it sends production back to Hasura (`hooks.server.ts:136`). I put both sections
+back and added the watch numbers above. Committed and pushed on its own, before this rename,
+so a run of 235 that starts later sees them.
+
+**Chain:** #235 is already queued (`-TODO`, by you through Kanban). `252-dropHasuraJwt` still
+needs extension 1.3.0 in the Web Store. So this run queued nothing.
+
+**What you need to do**
+1. Sign in with Google once on www.todzz.eu. If a runner gets a browser for #235, it will do
+   this there.
+2. When extension 1.3.0 is live in the Web Store, queue `252-dropHasuraJwt`.
+3. When you want billing, do steps 1–2 in `271-stripeWebhookSecret.md`.
+
+**Files changed**
+- Modified: `.claude/todo/235-hasuraDecommission-TODO.md` (restored the two sections and
+  added the re-run notes; own commit).
+- Created: `.claude/todo/271-stripeWebhookSecret.md` (Backlog, no suffix).
+- Renamed: this file, `-BLOCKED.md` → `-DONE.md`.
+
+**Verification**
+- Read-only checks, nothing written: `wrangler secret list` on `todzz`; `POST
+  /api/billing/webhook` → 503; D1 counts since 20:09:41 UTC on 11-25 (users, accounts,
+  invitations, members, push, notifications, todos, comments, notes); Postgres counts through
+  Hasura's admin API; Workers Observability (`Initial sign in`, `callback/google`); the GraphQL
+  `d1AnalyticsAdaptiveGroups` and `workersInvocationsAdaptive` queries.
+- No code changed, so no `npm run check` or tests, and no version bump (as in #233's re-run).
+
+**Deviations**
+- Ends `-DONE`, not `-BLOCKED`: the move itself is finished and stable. What's left belongs
+  to #235, #252 and #271.
+- `271-stripeWebhookSecret.md` doesn't carry the "Chain off Hetzner" section. It isn't a
+  step off Hetzner, and with the section it would queue chain tasks it has nothing to do
+  with.
