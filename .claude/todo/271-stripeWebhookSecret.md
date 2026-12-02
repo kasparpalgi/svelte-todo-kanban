@@ -24,3 +24,5 @@ The owner does steps 1 and 2. Only they can open the Stripe dashboard.
 3. A runner then checks it: *Send test event* in Stripe (or `stripe trigger
    checkout.session.completed`) answers 200, not 503. Also check that an unsigned POST gets
    400 now, not 503.
+
+_GitHub issue #270 — end the commit subject with `(#270)`._
