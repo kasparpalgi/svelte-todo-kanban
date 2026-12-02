@@ -1,29 +1,26 @@
 /** @file src/hooks.server.ts */
 import { env } from '$env/dynamic/private';
-import { PUBLIC_APP_ENV, PUBLIC_API_ENV } from '$env/static/public';
+import { PUBLIC_APP_ENV } from '$env/static/public';
 import { SvelteKitAuth, type SvelteKitAuthConfig } from '@auth/sveltekit';
 import type { Adapter } from '@auth/core/adapters';
 import { sequence } from '@sveltejs/kit/hooks';
-import { HasuraAdapter } from '@auth/hasura-adapter';
 import Google from '@auth/sveltekit/providers/google';
 import Nodemailer from '@auth/sveltekit/providers/nodemailer';
 import Credentials from '@auth/sveltekit/providers/credentials';
 import type { Provider } from '@auth/sveltekit/providers';
 import type { Handle } from '@sveltejs/kit';
-import * as hasuraPasswords from '$lib/server/password';
+import type { d1Auth } from '$lib/server/auth/d1';
 import { readOnlyHandle } from '$lib/server/readOnly';
 
 // Extend the Session and JWT types to include custom properties
 declare module '@auth/core/types' {
 	interface Session {
-		hasuraRole?: string;
 		accessToken?: string;
 		error?: string;
 	}
 
 	interface JWT {
 		userId?: string;
-		hasuraRole?: string;
 		accessToken?: string;
 		refreshToken?: string;
 		expires_at?: number;
@@ -64,9 +61,9 @@ const providers: Provider[] = [
 	})
 ];
 
-type Passwords = Pick<typeof hasuraPasswords, 'createPasswordUser' | 'verifyUserPassword'>;
+type Passwords = Omit<ReturnType<typeof d1Auth>, 'adapter'>;
 
-/** Email/Password sign-in and sign-up, checked by whichever backend serves the request. */
+/** Email/Password sign-in and sign-up, checked against D1. */
 const passwordProvider = ({ createPasswordUser, verifyUserPassword }: Passwords) =>
 	Credentials({
 		id: 'credentials',
@@ -129,24 +126,15 @@ if (PUBLIC_APP_ENV !== 'production') {
 	);
 }
 
-/** The adapter and password checks for this request: D1 with `DATA_BACKEND=d1` (#259).
- * D1's module (Drizzle schema, relations, signUp) loads only then: a static import put it
- * in every request's cold start, production's too (#236, #247). */
+/** The D1 adapter and password checks (#259). Loaded per request, not imported at the
+ * top: the Drizzle schema, relations and signUp stay out of every cold start (#236, #247),
+ * and SvelteKit's build-time analyse step has no DB binding. */
 async function backend(platform: App.Platform | undefined) {
-	if (env.DATA_BACKEND !== 'd1') {
-		const adapter = HasuraAdapter({
-			endpoint: PUBLIC_API_ENV === 'production' ? env.API_ENDPOINT : env.API_ENDPOINT_DEV,
-			adminSecret: env.HASURA_ADMIN_SECRET
-		});
-		return { adapter, ...hasuraPasswords };
-	}
 	const binding = platform?.env?.DB;
-	if (!binding) throw new Error('DATA_BACKEND=d1 but the DB binding is missing');
+	if (!binding) throw new Error('The D1 binding DB is missing');
 	return (await import('$lib/server/auth/d1')).d1Auth(binding);
 }
 
-// A function config is read per request, not at import: SvelteKit's build-time
-// analyse step imports this file, and HasuraAdapter throws without an admin secret.
 const { handle: authHandle, signOut } = SvelteKitAuth(async (event) => {
 	const { adapter, ...passwords } = await backend(event.platform);
 	return config(adapter, [...providers, passwordProvider(passwords)]);
@@ -173,7 +161,6 @@ const config = (adapter: Adapter, providers: Provider[]): SvelteKitAuthConfig =>
 				});
 
 				token.userId = user.id;
-				token.hasuraRole = 'user';
 				token.accessToken = account.access_token;
 				token.refreshToken = account.refresh_token;
 				token.expires_at = account.expires_at;
@@ -232,7 +219,6 @@ const config = (adapter: Adapter, providers: Provider[]): SvelteKitAuthConfig =>
 		session: async ({ session, token }) => {
 			if (token && token.userId) {
 				session.user.id = token.userId as string;
-				session.hasuraRole = token.hasuraRole as string;
 				session.accessToken = token.accessToken as string;
 				session.error = token.error as string | undefined;
 			}

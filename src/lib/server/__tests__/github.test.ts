@@ -1,14 +1,6 @@
 /** @file src/lib/server/__tests__/github.test.ts */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { getGithubToken, githubRequest } from '../github';
-import { serverRequest } from '$lib/graphql/server-client';
-import { decryptToken } from '$lib/utils/crypto';
-
-// Mock dependencies
-vi.mock('$lib/graphql/server-client');
-vi.mock('$lib/utils/crypto');
-
-const hasura = { userId: null, db: serverRequest };
+import { githubRequest } from '../github';
 
 describe('GitHub Server Utilities', () => {
 	beforeEach(() => {
@@ -17,101 +9,6 @@ describe('GitHub Server Utilities', () => {
 
 	afterEach(() => {
 		vi.restoreAllMocks();
-	});
-
-	describe('getGithubToken', () => {
-		it('should return decrypted token for valid user with GitHub connection', async () => {
-			const mockUserId = 'user-123';
-			const mockEncryptedToken = 'iv:encrypted';
-			const mockDecryptedToken = 'gho_decryptedtoken123';
-
-			vi.mocked(serverRequest).mockResolvedValue({
-				users_by_pk: {
-					id: mockUserId,
-					settings: {
-						tokens: {
-							github: {
-								encrypted: mockEncryptedToken
-							}
-						}
-					}
-				}
-			});
-
-			vi.mocked(decryptToken).mockReturnValue(mockDecryptedToken);
-
-			const result = await getGithubToken(hasura, mockUserId);
-
-			expect(serverRequest).toHaveBeenCalledWith(
-				expect.any(String),
-				{ userId: mockUserId }
-			);
-			expect(decryptToken).toHaveBeenCalledWith(mockEncryptedToken);
-			expect(result).toBe(mockDecryptedToken);
-		});
-
-		it('should return null for user without GitHub connection', async () => {
-			const mockUserId = 'user-456';
-
-			vi.mocked(serverRequest).mockResolvedValue({
-				users_by_pk: {
-					id: mockUserId,
-					settings: {}
-				}
-			});
-
-			const result = await getGithubToken(hasura, mockUserId);
-
-			expect(result).toBeNull();
-			expect(decryptToken).not.toHaveBeenCalled();
-		});
-
-		it('should return null for non-existent user', async () => {
-			const mockUserId = 'non-existent';
-
-			vi.mocked(serverRequest).mockResolvedValue({
-				users_by_pk: null
-			});
-
-			const result = await getGithubToken(hasura, mockUserId);
-
-			expect(result).toBeNull();
-		});
-
-		it('should handle serverRequest errors gracefully', async () => {
-			const mockUserId = 'user-789';
-
-			vi.mocked(serverRequest).mockRejectedValue(new Error('Database error'));
-
-			const result = await getGithubToken(hasura, mockUserId);
-
-			expect(result).toBeNull();
-		});
-
-		it('should handle decryption errors gracefully', async () => {
-			const mockUserId = 'user-999';
-
-			vi.mocked(serverRequest).mockResolvedValue({
-				users_by_pk: {
-					id: mockUserId,
-					settings: {
-						tokens: {
-							github: {
-								encrypted: 'invalid:format'
-							}
-						}
-					}
-				}
-			});
-
-			vi.mocked(decryptToken).mockImplementation(() => {
-				throw new Error('Decryption failed');
-			});
-
-			const result = await getGithubToken(hasura, mockUserId);
-
-			expect(result).toBeNull();
-		});
 	});
 
 	describe('githubRequest', () => {

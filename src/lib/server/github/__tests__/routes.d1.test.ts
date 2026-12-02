@@ -5,12 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseSync } from 'node:sqlite';
 
 vi.mock('$env/dynamic/private', () => ({
-	env: { DATA_BACKEND: 'd1', GITHUB_CLIENT_ID: 'cid', GITHUB_CLIENT_SECRET: 'sec' }
-}));
-vi.mock('$lib/graphql/server-client', () => ({
-	serverRequest: () => {
-		throw new Error('Hasura called on D1');
-	}
+	env: { GITHUB_CLIENT_ID: 'cid', GITHUB_CLIENT_SECRET: 'sec' }
 }));
 vi.mock('$lib/utils/crypto', () => ({ encryptToken: (s: string) => `enc:${s}` }));
 const githubRequest = vi.fn();

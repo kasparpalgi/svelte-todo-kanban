@@ -7,18 +7,11 @@ import { migratedSqlite, sqliteD1 } from '$lib/server/db/__tests__/sqliteD1';
 
 vi.mock('$env/dynamic/private', () => ({
 	env: {
-		DATA_BACKEND: 'd1',
 		STRIPE_WEBHOOK_SECRET: 'whsec_test',
 		STRIPE_API_KEY: 'sk_test',
 		STRIPE_PRICE_ID: 'price_1'
 	}
 }));
-vi.mock('$lib/graphql/server-client', () => ({
-	serverRequest: () => {
-		throw new Error('Hasura called on D1');
-	}
-}));
-
 const webhook = (await import('../webhook/+server')).POST;
 const checkout = (await import('../checkout/+server')).POST;
 

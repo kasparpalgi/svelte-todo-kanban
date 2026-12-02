@@ -3,8 +3,7 @@
  * (svelte-hasura-boilerplate#69). The runner has no user session: it sends its
  * RUNNER_API_TOKEN (#231). The file goes to the board owner's store — their R2
  * bucket, else the app's — and becomes an `uploads` row, which the card shows as an
- * attachment. With DATA_BACKEND=d1 the card and the
- * row are on D1 (#247).
+ * attachment. The card and the row are on D1 (#247).
  */
 import { json } from '@sveltejs/kit';
 import { opCtx } from '$lib/server/ops/run';

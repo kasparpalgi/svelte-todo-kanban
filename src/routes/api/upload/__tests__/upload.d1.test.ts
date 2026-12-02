@@ -6,12 +6,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { migratedSqlite, sqliteD1 } from '$lib/server/db/__tests__/sqliteD1';
 
 vi.mock('$env/dynamic/private', () => ({
-	env: { DATA_BACKEND: 'd1', MAX_FILE_SIZE: '1000000', ALLOWED_FILE_TYPES: 'image/png' }
-}));
-vi.mock('$lib/graphql/server-client', () => ({
-	serverRequest: () => {
-		throw new Error('Hasura called on D1');
-	}
+	env: { MAX_FILE_SIZE: '1000000', ALLOWED_FILE_TYPES: 'image/png' }
 }));
 const storeFile = vi.fn(async () => ({ success: true, url: 'https://files/x.png' }));
 vi.mock('$lib/server/storeFile', () => ({

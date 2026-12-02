@@ -1,6 +1,6 @@
 /** @file src/routes/api/data/[op]/+server.ts */
 // The browser's data API: POST /api/data/<op> with the session cookie and a JSON
-// body. Replaces direct browser → Hasura GraphQL, one op at a time (#226). The Chrome
+// body. Replaced direct browser → Hasura GraphQL (#226); runs on D1 (#235). The Chrome
 // extension sends a bearer token instead, for its own few ops (#231).
 import { json } from '@sveltejs/kit';
 import { extensionUserId } from '$lib/server/extensionToken';

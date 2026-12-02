@@ -4,12 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseSync } from 'node:sqlite';
 import { migratedSqlite, sqliteD1 } from '$lib/server/db/__tests__/sqliteD1';
 
-vi.mock('$env/dynamic/private', () => ({ env: { DATA_BACKEND: 'd1' } }));
-vi.mock('$lib/graphql/server-client', () => ({
-	serverRequest: () => {
-		throw new Error('Hasura called on D1');
-	}
-}));
+vi.mock('$env/dynamic/private', () => ({ env: {} }));
 vi.mock('$lib/utils/crypto', () => ({ encryptToken: (s: string) => `enc:${s}` }));
 
 const { POST } = await import('../+server');

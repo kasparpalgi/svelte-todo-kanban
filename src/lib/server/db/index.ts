@@ -1,5 +1,5 @@
 /** @file src/lib/server/db/index.ts */
-// The D1 database as Drizzle sees it. `DATA_BACKEND=d1` makes the data ops use it (#233).
+// The D1 database as Drizzle sees it. All data lives here since the cut-over (#234, #235).
 import type { D1Database } from '@cloudflare/workers-types';
 import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1';
 import * as cardRelations from './cardRelations';

@@ -2,7 +2,6 @@
 import { env } from '$env/dynamic/private';
 import { getPlanContext } from '$lib/server/plan';
 import { getR2Credentials, storeFile } from '$lib/server/storeFile';
-import { serverRequest } from '$lib/graphql/server-client';
 import { FREE_LIMITS } from '$lib/config/plan';
 import { json, type RequestEvent } from '@sveltejs/kit';
 import { count, eq } from 'drizzle-orm';
@@ -15,26 +14,12 @@ const allowedFileTypes = env.ALLOWED_FILE_TYPES?.split(',');
 
 /** Total uploads owned by a user (across all their todos). */
 async function countUserUploads(ctx: Ctx, userId: string): Promise<number> {
-	if (ctx.d1) {
-		const [row] = await ctx.d1
-			.select({ n: count() })
-			.from(uploads)
-			.innerJoin(todos, eq(todos.id, uploads.todo_id))
-			.where(eq(todos.user_id, userId));
-		return row?.n ?? 0;
-	}
-	const data = await serverRequest<
-		{ uploads_aggregate: { aggregate: { count: number } | null } },
-		{ userId: string }
-	>(
-		`query CountUserUploads($userId: uuid!) {
-			uploads_aggregate(where: { todo: { user_id: { _eq: $userId } } }) {
-				aggregate { count }
-			}
-		}`,
-		{ userId }
-	);
-	return data.uploads_aggregate?.aggregate?.count ?? 0;
+	const [row] = await ctx.d1
+		.select({ n: count() })
+		.from(uploads)
+		.innerJoin(todos, eq(todos.id, uploads.todo_id))
+		.where(eq(todos.user_id, userId));
+	return row?.n ?? 0;
 }
 
 export async function POST({ request, locals, platform }: RequestEvent) {

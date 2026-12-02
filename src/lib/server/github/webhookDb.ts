@@ -1,6 +1,6 @@
 /** @file src/lib/server/github/webhookDb.ts */
-// What the GitHub webhook reads and writes, as one interface with a Hasura and a D1 side
-// (#263), so the event handlers are written once and run on either backend.
+// What the GitHub webhook reads and writes, as one interface (#263): d1Webhook.ts is the
+// real one, and the event handlers' tests pass a fake.
 import type { ActivityRow } from '$lib/server/ops/cardActivity';
 
 /** A card the webhook acts on, with the people it notifies. */

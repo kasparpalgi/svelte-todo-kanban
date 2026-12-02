@@ -1,11 +1,11 @@
 /** @file src/routes/api/runner/__tests__/d1.test.ts */
-// POST /api/runner/<op> with DATA_BACKEND=d1, on a real migrated SQLite (#247).
+// POST /api/runner/<op> on a real migrated SQLite (#247).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseSync } from 'node:sqlite';
 import { migratedSqlite, sqliteD1 } from '$lib/server/db/__tests__/sqliteD1';
 
 const TOKEN = 'r'.repeat(40);
-vi.mock('$env/dynamic/private', () => ({ env: { RUNNER_API_TOKEN: TOKEN, DATA_BACKEND: 'd1' } }));
+vi.mock('$env/dynamic/private', () => ({ env: { RUNNER_API_TOKEN: TOKEN } }));
 
 const storeFile = vi.fn(async () => ({ success: true, url: 'https://cdn/shot.png' }));
 vi.mock('$lib/server/storeFile', () => ({

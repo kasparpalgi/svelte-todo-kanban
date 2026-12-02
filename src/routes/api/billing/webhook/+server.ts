@@ -1,13 +1,12 @@
 /** @file src/routes/api/billing/webhook/+server.ts
  * Stripe webhook (#194) — the only writer that flips a user to/from paid.
  * Verifies the signature with STRIPE_WEBHOOK_SECRET (HMAC-SHA256 over
- * `${timestamp}.${rawBody}`), then updates the plan via the admin secret.
+ * `${timestamp}.${rawBody}`), then updates the plan on D1.
  * Configure the endpoint in Stripe pointing at /api/billing/webhook.
  */
 import { env } from '$env/dynamic/private';
 import { json, text } from '@sveltejs/kit';
 import crypto from 'crypto';
-import { serverRequest } from '$lib/graphql/server-client';
 import { eq } from 'drizzle-orm';
 import { users } from '$lib/server/db/schema';
 import { opCtx } from '$lib/server/ops/run';
@@ -52,29 +51,11 @@ type PlanSet = {
 };
 
 async function setPlanByUserId(ctx: Ctx, userId: string, set: PlanSet) {
-	if (ctx.d1) {
-		await ctx.d1.update(users).set(set).where(eq(users.id, userId));
-		return;
-	}
-	await serverRequest<unknown, { userId: string; set: PlanSet }>(
-		`mutation SetPlanById($userId: uuid!, $set: users_set_input!) {
-			update_users_by_pk(pk_columns: { id: $userId }, _set: $set) { id }
-		}`,
-		{ userId, set }
-	);
+	await ctx.d1.update(users).set(set).where(eq(users.id, userId));
 }
 
 async function setPlanByCustomer(ctx: Ctx, customerId: string, set: PlanSet) {
-	if (ctx.d1) {
-		await ctx.d1.update(users).set(set).where(eq(users.stripe_customer_id, customerId));
-		return;
-	}
-	await serverRequest<{ update_users: { affected_rows: number } }, { cid: string; set: PlanSet }>(
-		`mutation SetPlanByCustomer($cid: String!, $set: users_set_input!) {
-			update_users(where: { stripe_customer_id: { _eq: $cid } }, _set: $set) { affected_rows }
-		}`,
-		{ cid: customerId, set }
-	);
+	await ctx.d1.update(users).set(set).where(eq(users.stripe_customer_id, customerId));
 }
 
 /** Apply a plan update from an event, preferring userId, falling back to customer. */

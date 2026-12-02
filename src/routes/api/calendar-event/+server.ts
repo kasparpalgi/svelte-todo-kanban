@@ -1,14 +1,11 @@
 // @file src/routes/api/calendar-event/+server.ts
 import { env } from '$env/dynamic/private';
-import { UPDATE_USER } from '$lib/graphql/documents';
 import { json } from '@sveltejs/kit';
 import { googleFetch } from '$lib/server/google';
-import { serverRequest } from '$lib/graphql/server-client';
 import { decryptToken, encryptToken } from '$lib/utils/crypto';
 import { opCtx } from '$lib/server/ops/run';
 import { putSecret, secretsOf } from '$lib/server/secrets';
 import type { RequestHandler } from './$types';
-import type { GetUserResult } from '$lib/types/github';
 
 async function refreshGoogleToken(refreshToken: string) {
 	const response = await fetch('https://oauth2.googleapis.com/token', {
@@ -47,23 +44,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 		}
 
 		const ctx = opCtx(userId, platform);
-		const userData = ctx.d1
-			? null
-			: await serverRequest<GetUserResult, { userId: string }>(
-					`
-			query GetUser($userId: uuid!) {
-				users_by_pk(id: $userId) {
-					id
-					settings
-				}
-			}
-		`,
-					{ userId }
-				);
-
-		const calendarSettings = ctx.d1
-			? (await secretsOf(ctx.d1, userId)).google_calendar
-			: userData?.users_by_pk?.settings?.tokens?.google_calendar;
+		const calendarSettings = (await secretsOf(ctx.d1, userId)).google_calendar;
 		const calendarId = calendarSettings?.calendar_id || 'primary';
 
 		if (!calendarSettings?.encrypted) {
@@ -97,20 +78,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 				encrypted: encryptToken(accessToken),
 				expires_at: Date.now() + newTokenData.expires_in * 1000
 			};
-			if (ctx.d1) {
-				await putSecret(ctx.d1, userId, 'google_calendar', refreshed);
-			} else {
-				const currentSettings = userData?.users_by_pk?.settings || {};
-				await serverRequest(UPDATE_USER, {
-					where: { id: { _eq: userId } },
-					_set: {
-						settings: {
-							...currentSettings,
-							tokens: { ...(currentSettings.tokens || {}), google_calendar: refreshed }
-						}
-					}
-				});
-			}
+			await putSecret(ctx.d1, userId, 'google_calendar', refreshed);
 		}
 
 		const dueDateTime = new Date(dueDate);

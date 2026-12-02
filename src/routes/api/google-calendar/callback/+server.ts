@@ -1,9 +1,7 @@
 import { env } from '$env/dynamic/private';
 import { PUBLIC_APP_ENV, PUBLIC_APP_URL } from '$env/static/public';
-import { UPDATE_USER } from '$lib/graphql/documents';
 import { redirect } from '@sveltejs/kit';
 import { encryptToken } from '$lib/utils/crypto';
-import { serverRequest } from '$lib/graphql/server-client';
 import { eq } from 'drizzle-orm';
 import { users } from '$lib/server/db/schema';
 import { opCtx } from '$lib/server/ops/run';
@@ -19,14 +17,6 @@ interface GoogleTokenResponse {
 	token_type: string;
 	error?: string;
 	error_description?: string;
-}
-
-interface GetUserResult {
-	users_by_pk?: {
-		id: string;
-		email?: string;
-		settings?: any;
-	};
 }
 
 export async function GET({ url, platform }: RequestEvent) {
@@ -93,33 +83,16 @@ export async function GET({ url, platform }: RequestEvent) {
 
 		// Current calendar token (for its calendar id) and the user's email
 		const ctx = opCtx(state, platform);
-		let found: { email?: string | null; settings?: any } | null | undefined;
-		let existing: Record<string, any> | undefined;
-		if (ctx.d1) {
-			[found] = await ctx.d1.select({ email: users.email }).from(users).where(eq(users.id, state));
-			existing = (await secretsOf(ctx.d1, state)).google_calendar;
-		} else {
-			const userData = await serverRequest<GetUserResult, { userId: string }>(
-				`
-			query GetUser($userId: uuid!) {
-				users_by_pk(id: $userId) {
-					id
-					email
-					settings
-				}
-			}
-		`,
-				{ userId: state }
-			);
-			found = userData.users_by_pk;
-			existing = found?.settings?.tokens?.google_calendar;
-		}
+		const [found] = await ctx.d1
+			.select({ email: users.email })
+			.from(users)
+			.where(eq(users.id, state));
+		const existing = (await secretsOf(ctx.d1, state)).google_calendar;
 
 		if (!found) {
 			throw new Error('User not found');
 		}
 
-		const currentSettings = found.settings || {};
 		const userEmail = found.email || 'Unknown';
 
 		// Create or reuse a dedicated secondary calendar for this app
@@ -145,19 +118,7 @@ export async function GET({ url, platform }: RequestEvent) {
 			connectedAt: new Date().toISOString(),
 			expires_at: Date.now() + tokenData.expires_in * 1000
 		};
-		if (ctx.d1) {
-			await putSecret(ctx.d1, state, 'google_calendar', token);
-		} else {
-			await serverRequest(UPDATE_USER, {
-				where: { id: { _eq: state } },
-				_set: {
-					settings: {
-						...currentSettings,
-						tokens: { ...(currentSettings.tokens || {}), google_calendar: token }
-					}
-				}
-			});
-		}
+		await putSecret(ctx.d1, state, 'google_calendar', token);
 	} catch (error: any) {
 		console.error('Google Calendar OAuth error:', error);
 		console.error('Error stack:', error.stack);

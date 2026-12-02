@@ -5,11 +5,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('$env/static/public', () => ({
-	PUBLIC_API_ENDPOINT: 'http://localhost:8080/v1/graphql',
-	PUBLIC_API_ENDPOINT_DEV: 'http://localhost:8080/v1/graphql',
-	PUBLIC_API_ENV: 'development'
-}));
+vi.mock('$env/static/public', () => ({}));
 
 vi.mock('$app/environment', () => ({
 	browser: true,

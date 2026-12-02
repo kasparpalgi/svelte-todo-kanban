@@ -7,9 +7,9 @@ declare global {
 	namespace App {
 		// interface Error {}
 		// interface PageState {}
-		/** On Cloudflare Workers; undefined under Vercel and `vite dev`. */
+		/** On Cloudflare Workers; `vite dev` and `vite preview` emulate it with a local D1. */
 		interface Platform {
-			// D1 (#232): `todzz`, or `todzz-staging` with `--env staging`. Read when DATA_BACKEND=d1 (#233).
+			// D1 (#232): `todzz`, or `todzz-staging` with `--env staging`. All data lives here (#235).
 			env: { DB: D1Database };
 		}
 		interface Locals {
@@ -45,12 +45,10 @@ declare module '@auth/core/types' {
 			image?: string | null;
 			username?: string | null;
 		} & DefaultSession['user'];
-		hasuraRole?: string;
 	}
 
 	interface JWT {
 		userId?: string;
-		hasuraRole?: string;
 	}
 }
 

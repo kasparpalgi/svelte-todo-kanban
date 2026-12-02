@@ -4,11 +4,6 @@
 // card goes with the file (klarity-claude-kit#23); a machine the person picked stays.
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('$lib/graphql/server-client', () => ({
-	serverRequest: () => {
-		throw new Error('Hasura called on D1');
-	}
-}));
 let fileText = '> Run with: Sonnet 5 / medium\n\n# T\n';
 vi.mock('$lib/server/github', () => ({
 	getGithubToken: async () => 'token',

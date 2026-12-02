@@ -9,11 +9,7 @@ vi.mock('../user.svelte', () => ({
 	userStore: { user: { id: 'user-1', name: 'Test', username: 'test', email: 'test@example.com' } }
 }));
 
-vi.mock('$env/static/public', () => ({
-	PUBLIC_API_ENDPOINT: 'http://localhost:8080/v1/graphql',
-	PUBLIC_API_ENDPOINT_DEV: 'http://localhost:8080/v1/graphql',
-	PUBLIC_API_ENV: 'development'
-}));
+vi.mock('$env/static/public', () => ({}));
 
 vi.mock('$lib/api/call', () => ({ call: vi.fn() }));
 

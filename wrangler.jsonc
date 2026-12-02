@@ -16,9 +16,9 @@
 		{ "pattern": "www.todzz.eu", "custom_domain": true },
 		{ "pattern": "todzz.eu", "custom_domain": true }
 	],
-	// D1 (#232). Migrations come from `drizzle-kit generate` (schema in src/lib/server/db/schema).
-	// Read only with DATA_BACKEND=d1 (#233). Production has it as a Worker secret since the
-	// cut-over (#234), not a var here: a var and a secret can't share a name.
+	// D1 (#232): all the app's data since the cut-over (#234, #235). Migrations come from
+	// `drizzle-kit generate` (schema in src/lib/server/db/schema). `vite dev` and `vite preview`
+	// use a local copy in .wrangler/state (`npm run db:local` fills it from staging).
 	"d1_databases": [
 		{
 			"binding": "DB",
@@ -33,8 +33,6 @@
 			// Never inherit the production domains: a staging deploy would move them to this
 			// Worker (it did for ~1 min on 2026-11-17, #256). Staging is on workers.dev.
 			"routes": [],
-			// The data ops read D1; an op without a D1 version answers 501 (#233).
-			"vars": { "DATA_BACKEND": "d1" },
 			"d1_databases": [
 				{
 					"binding": "DB",

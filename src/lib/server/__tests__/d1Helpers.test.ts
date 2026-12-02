@@ -4,11 +4,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseSync } from 'node:sqlite';
 
-vi.mock('$lib/graphql/server-client', () => ({
-	serverRequest: () => {
-		throw new Error('Hasura called on D1');
-	}
-}));
 vi.mock('$lib/utils/crypto', () => ({ decryptToken: (s: string) => `plain:${s}` }));
 const sendNotification = vi.fn();
 vi.mock('web-push', () => ({

@@ -17,17 +17,3 @@ export interface GetUserResult {
 	} | null;
 }
 
-export interface GetUserGithubTokenResult {
-    users_by_pk: {
-        id: string;
-        settings: {
-            tokens?: {
-                github?: {
-                    encrypted: string;
-                    username: string;
-                    connectedAt: string;
-                };
-            };
-        };
-    } | null;
-}

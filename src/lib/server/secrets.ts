@@ -1,6 +1,6 @@
 /** @file src/lib/server/secrets.ts */
-// A user's server-only tokens. Hasura keeps them in `users.settings.tokens`; D1 in
-// `user_secrets`, one row per name (#232). Both read back as `{ github: {…}, r2: {…} }`.
+// A user's server-only tokens, in `user_secrets`, one row per name (#232). They read back
+// as `{ github: {…}, r2: {…} }`, the shape `users.settings.tokens` had on Hasura.
 import { and, eq } from 'drizzle-orm';
 import type { D1 } from '$lib/server/db';
 import { user_secrets } from '$lib/server/db/schema';

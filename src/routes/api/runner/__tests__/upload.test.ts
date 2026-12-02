@@ -1,15 +1,11 @@
 /** @file src/routes/api/runner/__tests__/upload.test.ts */
+// The checks before anything is stored. Storing and attaching on D1: d1.test.ts.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const serverRequest = vi.fn();
 const storeFile = vi.fn();
 
 const TOKEN = 'r'.repeat(32);
 vi.mock('$env/dynamic/private', () => ({ env: { RUNNER_API_TOKEN: TOKEN } }));
-vi.mock('$lib/graphql/server-client', () => ({
-	serverRequest: (...a: unknown[]) => serverRequest(...a)
-}));
-vi.mock('$lib/server/plan', () => ({ getPlanContext: async () => ({ settings: null }) }));
 vi.mock('$lib/server/storeFile', () => ({
 	getR2Credentials: () => null,
 	storeFile: (...a: unknown[]) => storeFile(...a)
@@ -34,7 +30,6 @@ const png = new File([new Uint8Array([137, 80, 78, 71])], '069-a-1.png', { type:
 
 describe('POST /api/runner/upload', () => {
 	beforeEach(() => {
-		serverRequest.mockReset();
 		storeFile.mockReset();
 	});
 
@@ -48,20 +43,5 @@ describe('POST /api/runner/upload', () => {
 	it('takes only PNGs', async () => {
 		const txt = new File(['x'], 'a.txt', { type: 'text/plain' });
 		expect((await call(bearer, txt)).status).toBe(400);
-	});
-
-	it('stores the file for the board owner and attaches it to the card', async () => {
-		serverRequest
-			.mockResolvedValueOnce({ todos_by_pk: { list: { board: { user_id: 'owner' } } } })
-			.mockResolvedValueOnce({});
-		storeFile.mockResolvedValue({ success: true, url: 'https://cdn/069-a-1.png' });
-
-		const body = await (await call(bearer, png)).json();
-
-		expect(body).toEqual({ success: true, url: 'https://cdn/069-a-1.png' });
-		expect(storeFile.mock.calls[0][1]).toBe('owner');
-		expect(serverRequest.mock.calls[1][1]).toEqual({
-			o: { todo_id: 'card-1', url: 'https://cdn/069-a-1.png' }
-		});
 	});
 });

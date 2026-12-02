@@ -3,24 +3,20 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const githubRequest = vi.fn();
-const serverRequest = vi.fn();
+const setTaskPath = vi.fn();
+let card: Record<string, unknown> | null = null;
 
 vi.mock('$lib/server/github', () => ({
 	getGithubToken: async () => 'gh-token',
 	githubRequest: (...args: unknown[]) => githubRequest(...args)
 }));
-vi.mock('$lib/graphql/server-client', () => ({
-	serverRequest: (...args: unknown[]) => serverRequest(...args)
+// The card reads and writes on D1 are tested in routes.d1.test.ts; this file is the GitHub side.
+vi.mock('$lib/server/github/routeCards', () => ({
+	githubCard: async () => card,
+	setTaskPath: (...args: unknown[]) => setTaskPath(...args),
+	say: async () => {}
 }));
-// The caller may read the card (the `getTodo` op); the Hasura side of every other op is out of scope here.
-vi.mock('$lib/server/ops/run', () => ({
-	opCtx: (userId: string) => ({ userId, db: (...args: unknown[]) => serverRequest(...args) }),
-	callOp: async () => ({ id: 'card-1' })
-}));
-vi.mock('$lib/graphql/documents', () => ({
-	CREATE_COMMENT: 'CREATE_COMMENT',
-	UPDATE_TASK_FILE_PATH: 'UPDATE_TASK_FILE_PATH'
-}));
+vi.mock('$lib/server/ops/run', () => ({ opCtx: (userId: string) => ({ userId }) }));
 
 const { POST } = await import('../write-task-file/+server');
 
@@ -44,13 +40,8 @@ const CARD = {
 	}
 };
 
-function call(card: Partial<typeof CARD>) {
-	serverRequest.mockImplementation(async (query: string) => {
-		if (String(query).includes('GetTodoForTaskFile')) {
-			return { todos_by_pk: { ...CARD, ...card } };
-		}
-		return {};
-	});
+function call(changes: Partial<typeof CARD>) {
+	card = { ...CARD, ...changes };
 	return POST({
 		locals: { auth: async () => ({ user: { id: 'user-1' } }) },
 		request: { json: async () => ({ todoId: 'card-1' }) }
@@ -101,7 +92,7 @@ function notFound() {
 
 beforeEach(() => {
 	githubRequest.mockReset();
-	serverRequest.mockReset();
+	setTaskPath.mockReset();
 });
 
 describe('POST /api/github/write-task-file', () => {
@@ -328,10 +319,12 @@ describe('POST /api/github/write-task-file', () => {
 			{ path: 'doc/todo/163-dragNDropCrap.md', mode: '100644', type: 'blob', sha: 'draft-sha' },
 			{ path: 'doc/todo/163-dragNDropCrap-TODO.md', mode: '100644', type: 'blob', sha: null }
 		]);
-		expect(serverRequest).toHaveBeenCalledWith('UPDATE_TASK_FILE_PATH', {
-			id: 'card-1',
-			path: 'doc/todo/163-dragNDropCrap.md'
-		});
+		expect(setTaskPath).toHaveBeenCalledWith(
+			expect.anything(),
+			'card-1',
+			'doc/todo/163-dragNDropCrap.md',
+			expect.anything()
+		);
 	});
 
 	it('leaves a -DONE file alone when the card leaves the agent list', async () => {
@@ -351,10 +344,10 @@ describe('card query', () => {
 	const src = readFileSync('src/lib/server/github/routeCards.ts', 'utf-8');
 
 	it('selects agent_model and agent_effort', () => {
-		expect(src).toMatch(/agent_model\s+agent_effort/);
+		expect(src).toMatch(/agent_model: true,\s+agent_effort: true/);
 	});
 
 	it('selects agent_plan_first', () => {
-		expect(src).toMatch(/agent_machine\s+agent_plan_first/);
+		expect(src).toMatch(/agent_machine: true,\s+agent_plan_first: true/);
 	});
 });

@@ -68,12 +68,9 @@
 
 	const techStack = [
 		{ name: 'Svelte 5', description: 'Best-in-class performance with smaller bundle sizes' },
-		{
-			name: 'Hasura',
-			description: 'GraphQL API that makes backend development 10x faster'
-		},
+		{ name: 'Cloudflare Workers', description: 'Served from the edge, close to every user' },
 		{ name: 'Auth.js', description: 'Secure authentication with JWT tokens' },
-		{ name: 'PostgreSQL', description: 'Rock-solid database foundation' }
+		{ name: 'Cloudflare D1', description: 'SQLite database at the edge' }
 	];
 
 	const pricingOptions = [

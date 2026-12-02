@@ -1,7 +1,6 @@
 /** @file src/lib/server/push.ts */
 import webpush from 'web-push';
 import { env } from '$env/dynamic/private';
-import { serverRequest } from '$lib/graphql/server-client';
 import { push_subscriptions } from '$lib/server/db/schema';
 import { serverLog } from '$lib/server/log';
 import type { Ctx } from '$lib/server/ops/op';
@@ -76,19 +75,5 @@ export async function sendPushToAll(
 
 /** Forget subscriptions the push service says are gone (404 / 410). */
 async function prune(ctx: Ctx, endpoints: string[]) {
-	if (ctx.d1) {
-		await ctx.d1.delete(push_subscriptions).where(inList(push_subscriptions.endpoint, endpoints));
-		return;
-	}
-	await serverRequest<
-		{ delete_push_subscriptions: { affected_rows: number } },
-		{ endpoints: string[] }
-	>(
-		`mutation PruneDeadSubscriptions($endpoints: [String!]!) {
-			delete_push_subscriptions(where: { endpoint: { _in: $endpoints } }) {
-				affected_rows
-			}
-		}`,
-		{ endpoints }
-	);
+	await ctx.d1.delete(push_subscriptions).where(inList(push_subscriptions.endpoint, endpoints));
 }

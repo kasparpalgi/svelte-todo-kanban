@@ -1,6 +1,6 @@
 /** @file src/lib/server/ops/d1/index.ts */
-// The ops that have a D1 version, each loaded when called. With `DATA_BACKEND=d1` an op
-// missing here answers 501, so a half-ported staging Worker never reads Hasura (#233, #247).
+// Each op's D1 version, loaded when called (#233, #247). An op missing here answers 501;
+// boards.test.ts checks that none is.
 import type { D1Runs } from './types';
 
 type Loaders = { [K in keyof D1Runs]: () => Promise<NonNullable<D1Runs[K]>> };

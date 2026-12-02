@@ -6,14 +6,9 @@ import type { DatabaseSync } from 'node:sqlite';
 import { migratedSqlite, sqliteD1 } from '$lib/server/db/__tests__/sqliteD1';
 
 vi.mock('$env/dynamic/private', () => ({
-	env: { DATA_BACKEND: 'd1', AUTH_GOOGLE_ID: 'id', AUTH_GOOGLE_SECRET: 'secret' }
+	env: { AUTH_GOOGLE_ID: 'id', AUTH_GOOGLE_SECRET: 'secret' }
 }));
 vi.mock('$env/static/public', () => ({ PUBLIC_APP_ENV: 'production', PUBLIC_APP_URL: 'http://x' }));
-vi.mock('$lib/graphql/server-client', () => ({
-	serverRequest: () => {
-		throw new Error('Hasura called on D1');
-	}
-}));
 vi.mock('$lib/utils/crypto', () => ({
 	encryptToken: (s: string) => `enc:${s}`,
 	decryptToken: (s: string) => s.replace(/^enc:/, '')

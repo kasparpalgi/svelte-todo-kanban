@@ -14,7 +14,8 @@ const { GET } = await import('../repos/+server');
 const call = (userId: string | null = 'user-1') =>
 	GET({
 		url: new URL(`http://x/api/github/repos?userId=someone-else`),
-		locals: { auth: async () => (userId ? { user: { id: userId } } : null) }
+		locals: { auth: async () => (userId ? { user: { id: userId } } : null) },
+		platform: { env: { DB: {} } }
 	} as never);
 
 const repos = (n: number, prefix: string) =>

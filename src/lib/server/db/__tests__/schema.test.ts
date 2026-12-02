@@ -1,10 +1,9 @@
 /** @file src/lib/server/db/__tests__/schema.test.ts */
 // The D1 migrations on a real SQLite (node:sqlite), with foreign keys on as in D1: they
-// apply, and keep the conventions the copy script and the ops rely on (#232).
+// apply, and keep the conventions the ops rely on (#232).
 import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { literal } from '../../../../../scripts/d1/literal.mjs';
 
 const dir = 'drizzle';
 const files = readdirSync(dir)
@@ -84,17 +83,5 @@ describe('D1 schema', () => {
 		expect(
 			one(`SELECT (SELECT count(*) FROM todos) + (SELECT count(*) FROM comments) AS n`).n
 		).toBe(0);
-	});
-
-	it('literal() round-trips the values the copy script writes', () => {
-		const title = "it's 'quoted'\nand 💼 on a new line";
-		db.exec(`UPDATE todos SET title = ${literal(title)}, min_hours = ${literal(1.5)},
-			has_time = ${literal(true)}, content = ${literal(null)}`);
-		expect(one(`SELECT title, min_hours, has_time, content FROM todos`)).toEqual({
-			title,
-			min_hours: 1.5,
-			has_time: 1,
-			content: null
-		});
 	});
 });

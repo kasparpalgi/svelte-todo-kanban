@@ -1,14 +1,13 @@
 /** @file src/routes/api/github/webhook/+server.ts */
 // GitHub webhook: issues (edit, close, reopen, priority labels), issue comments (create,
 // edit, delete) and pushes to main/master (commits naming an issue, task files going DONE).
-// Each event is handled in src/lib/server/github/, on Hasura or D1 (#263).
+// Each event is handled in src/lib/server/github/, on D1 (#263).
 import { json, error } from '@sveltejs/kit';
 import crypto from 'crypto';
 import type { RequestHandler } from './$types';
 import { env } from '$env/dynamic/private';
 import { handleCommentEvent } from '$lib/server/github/commentEvents';
 import { d1Webhook } from '$lib/server/github/d1Webhook';
-import { hasuraWebhook } from '$lib/server/github/hasuraWebhook';
 import { handleIssueEvent } from '$lib/server/github/issueEvents';
 import { handlePushEvent } from '$lib/server/github/pushEvents';
 import { opCtx } from '$lib/server/ops/run';
@@ -42,7 +41,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 		console.log(`Received GitHub webhook: ${eventType} (delivery: ${deliveryId})`);
 
 		const ctx = opCtx(null, platform);
-		const db = ctx.d1 ? d1Webhook({ ...ctx, d1: ctx.d1 }) : hasuraWebhook;
+		const db = d1Webhook(ctx);
 		switch (eventType) {
 			case 'issues':
 				await handleIssueEvent(db, event);

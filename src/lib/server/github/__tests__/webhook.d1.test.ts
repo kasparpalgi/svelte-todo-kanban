@@ -6,12 +6,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { mockWebhookSignature } from '$lib/test-utils/github-mocks';
 
 vi.mock('$env/dynamic/private', () => ({
-	env: { GITHUB_WEBHOOK_SECRET: 'test-secret', DATA_BACKEND: 'd1' }
-}));
-vi.mock('$lib/graphql/server-client', () => ({
-	serverRequest: () => {
-		throw new Error('Hasura called on D1');
-	}
+	env: { GITHUB_WEBHOOK_SECRET: 'test-secret' }
 }));
 const closeIssue = vi.fn();
 vi.mock('$lib/server/github', () => ({

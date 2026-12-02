@@ -3,30 +3,14 @@ import { env } from '$env/dynamic/private';
 import { json } from '@sveltejs/kit';
 import { SignJWT } from 'jose';
 import { eq } from 'drizzle-orm';
-import { serverRequest } from '$lib/graphql/server-client';
 import { users } from '$lib/server/db/schema';
 import type { Ctx } from '$lib/server/ops/op';
 import { opCtx } from '$lib/server/ops/run';
 import type { RequestHandler } from './$types';
 
-const USER_EXISTS = `
-	query UserExists($id: uuid!) {
-		users_by_pk(id: $id) {
-			id
-		}
-	}
-`;
-
 async function userExists(ctx: Ctx, id: string) {
-	if (ctx.d1) {
-		const [row] = await ctx.d1.select({ id: users.id }).from(users).where(eq(users.id, id));
-		return !!row;
-	}
-	const result = await serverRequest<{ users_by_pk: { id: string } | null }, { id: string }>(
-		USER_EXISTS,
-		{ id }
-	);
-	return !!result.users_by_pk;
+	const [row] = await ctx.d1.select({ id: users.id }).from(users).where(eq(users.id, id));
+	return !!row;
 }
 
 export const GET: RequestHandler = async (event) => {
@@ -38,8 +22,8 @@ export const GET: RequestHandler = async (event) => {
 
 	// A `strategy: 'jwt'` session cookie is valid for 90 days and its user id is
 	// never re-checked against the DB. If that id belongs to a deleted/merged user
-	// (e.g. after account merge #193), minting a Hasura token for it would silently
-	// scope every query to only `is_public` boards. Reject it so the client clears
+	// (e.g. after account merge #193), a token for it would act as a user that is
+	// gone. Reject it so the client clears
 	// its cache and the user re-authenticates into the surviving account.
 	// Fail OPEN on any lookup error — never lock out a legitimate user over a blip.
 	try {
@@ -51,7 +35,8 @@ export const GET: RequestHandler = async (event) => {
 	}
 
 	// jose signs with WebCrypto; jsonwebtoken went through Node's crypto polyfill and
-	// cost ~2 ms of Worker CPU per mint (#236).
+	// cost ~2 ms of Worker CPU per mint (#236). The extension reads its user from the
+	// old Hasura claims block; #252 drops it with an extension release.
 	const token = await new SignJWT({
 		'https://hasura.io/jwt/claims': {
 			'x-hasura-allowed-roles': ['user'],
@@ -70,6 +55,5 @@ export const GET: RequestHandler = async (event) => {
 	// No HTTP cache: the browser would cache this at the URL level, with no awareness
 	// of which session cookie is active. After a user switch the old response gets
 	// served back, giving the new session a JWT stamped with the previous user's ID.
-	// Client-side caching (in-memory + localStorage in graphql/client.ts) is enough.
 	return json({ token }, { headers: { 'Cache-Control': 'no-store' } });
 };

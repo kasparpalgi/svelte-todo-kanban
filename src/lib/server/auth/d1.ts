@@ -10,10 +10,11 @@ import { eq } from 'drizzle-orm';
 import { d1 } from '$lib/server/db';
 import { users } from '$lib/server/db/schema';
 import { signUp } from '$lib/server/ops/d1/signUp';
-import type { PasswordUser } from '$lib/server/password';
 import { checkPbkdf2, hashPbkdf2, isPbkdf2 } from '$lib/server/pbkdf2';
 
 type Row = typeof users.$inferSelect;
+
+export type PasswordUser = Pick<Row, 'id' | 'name' | 'email' | 'username' | 'image'>;
 
 const adapterUser = ({ id, name, email, emailVerified, image, username }: Row) =>
 	({

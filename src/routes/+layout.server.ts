@@ -1,33 +1,22 @@
 /** @file src/routes/+layout.server.ts */
-import { PUBLIC_APP_ENV, PUBLIC_API_ENV } from '$env/static/public';
+import { PUBLIC_APP_ENV } from '$env/static/public';
 import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
 import { DEFAULT_LOCALE } from '$lib/constants/locale';
 
 const allowedAppEnvs = ['production', 'testing', 'development'] as const;
-const allowedApiEnvs = ['production', 'development'] as const;
 
 type AppEnv = (typeof allowedAppEnvs)[number];
-type ApiEnv = (typeof allowedApiEnvs)[number];
 
 function isValidAppEnv(env: string): env is AppEnv {
 	return allowedAppEnvs.includes(env as AppEnv);
-}
-
-function isValidApiEnv(env: string): env is ApiEnv {
-	return allowedApiEnvs.includes(env as ApiEnv);
 }
 
 export const load: LayoutServerLoad = async (event) => {
 	const { url, locals, platform } = event;
 
 	const appEnv = isValidAppEnv(PUBLIC_APP_ENV) ? PUBLIC_APP_ENV : 'development';
-	const apiEnv = isValidApiEnv(PUBLIC_API_ENV) ? PUBLIC_API_ENV : 'development';
-
-	const env = {
-		app: appEnv,
-		api: apiEnv
-	};
+	const env = { app: appEnv };
 
 	const session = await locals.auth();
 

@@ -1,14 +1,15 @@
 /** @file src/lib/server/ops/op.ts */
 // One server operation behind POST /api/data/<op>. Every op reaches the database only
-// through the ctx: `db` is Hasura with the admin secret; with `DATA_BACKEND=d1` the op's
-// D1 version (ops/d1) runs instead and gets `d1` (#226, #233).
+// through the ctx's `d1`; the op's D1 version (ops/d1) is what runs (#226, #233, #235).
 import type { z } from 'zod';
-import type { serverRequest } from '$lib/graphql/server-client';
+import type { TypedDocumentString } from '$lib/graphql/generated/graphql';
 import type { D1 } from '$lib/server/db';
 
-export type Db = typeof serverRequest;
+/** The removed Hasura client (#235). The old `run` bodies still call it, only so their
+ * return types keep typing the D1 versions until they go too; calling it throws. */
+export type Db = <R, V>(query: TypedDocumentString<R, V>, variables?: V) => Promise<R>;
 
-export type Ctx = { userId: string | null; db: Db; d1?: D1 };
+export type Ctx = { userId: string | null; db: Db; d1: D1 };
 export type UserCtx = Ctx & { userId: string };
 
 type Auth = 'user' | 'public';

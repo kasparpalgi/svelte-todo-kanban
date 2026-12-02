@@ -1,12 +1,11 @@
 /** @file src/routes/api/keys/+server.ts
  * Saves a free user's bring-your-own API keys (#194): OpenAI and Cloudflare R2.
  * Keys are encrypted server-side (crypto.ts) before being stored in
- * settings.tokens.{openai,r2} (Hasura) or user_secrets rows (D1), because the `settings` column is world-readable
- * through the user select permission. The client never sees the raw stored value.
+ * `user_secrets` rows, apart from the `settings` column that board members can read.
+ * The client never sees the raw stored value.
  */
 import { json } from '@sveltejs/kit';
 import { encryptToken } from '$lib/utils/crypto';
-import { serverRequest } from '$lib/graphql/server-client';
 import { opCtx } from '$lib/server/ops/run';
 import { dropSecret, putSecret, secretsOf } from '$lib/server/secrets';
 import type { RequestHandler } from './$types';
@@ -67,39 +66,11 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 		if ('r2' in body) next.r2 = r2Token(body.r2);
 
 		const ctx = opCtx(userId, platform);
-		let tokens: Record<string, any>;
-		if (ctx.d1) {
-			for (const [name, value] of Object.entries(next)) {
-				if (value) await putSecret(ctx.d1, userId, name, value);
-				else if (value === null) await dropSecret(ctx.d1, userId, name);
-			}
-			tokens = await secretsOf(ctx.d1, userId);
-		} else {
-			// Read current settings so we merge rather than clobber other tokens.
-			const current = await serverRequest<
-				{ users_by_pk: { settings: Record<string, any> | null } | null },
-				{ userId: string }
-			>(
-				`query GetSettingsForKeys($userId: uuid!) {
-					users_by_pk(id: $userId) { settings }
-				}`,
-				{ userId }
-			);
-			const settings: Record<string, any> = { ...(current.users_by_pk?.settings ?? {}) };
-			tokens = { ...(settings.tokens ?? {}) };
-			for (const [name, value] of Object.entries(next)) {
-				if (value) tokens[name] = value;
-				else if (value === null) delete tokens[name];
-			}
-			settings.tokens = tokens;
-
-			await serverRequest<unknown, { userId: string; settings: Record<string, any> }>(
-				`mutation UpdateSettingsForKeys($userId: uuid!, $settings: jsonb!) {
-					update_users_by_pk(pk_columns: { id: $userId }, _set: { settings: $settings }) { id }
-				}`,
-				{ userId, settings }
-			);
+		for (const [name, value] of Object.entries(next)) {
+			if (value) await putSecret(ctx.d1, userId, name, value);
+			else if (value === null) await dropSecret(ctx.d1, userId, name);
 		}
+		const tokens = await secretsOf(ctx.d1, userId);
 
 		return json({
 			success: true,

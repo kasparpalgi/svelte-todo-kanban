@@ -1,7 +1,7 @@
 /** @file src/routes/api/runner/[op]/+server.ts */
 // The Kanban runner's API: POST /api/runner/<op> with `Authorization: Bearer
-// <RUNNER_API_TOKEN>` and a JSON body. Answers `{ data }` or `{ error }` (#231). With
-// DATA_BACKEND=d1 each op runs its D1 version from $lib/server/runner/d1 (#247).
+// <RUNNER_API_TOKEN>` and a JSON body. Answers `{ data }` or `{ error }` (#231). Each op
+// runs its D1 version from $lib/server/runner/d1 (#247).
 import { json } from '@sveltejs/kit';
 import { serverLog } from '$lib/server/log';
 import { OpError, type Op } from '$lib/server/ops/op';
@@ -25,7 +25,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
 	try {
 		const ctx = opCtx(null, platform);
-		if (!ctx.d1) return json({ data: await op.run(ctx, input.data) });
 		const run = (await import('$lib/server/runner/d1')).runnerD1[name] as Op['run'];
 		return json({ data: await run(ctx, input.data) });
 	} catch (error) {
