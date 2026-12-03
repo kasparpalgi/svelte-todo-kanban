@@ -34,18 +34,9 @@ export const GET: RequestHandler = async (event) => {
 		console.error('[auth/token] user existence check failed, minting anyway:', err);
 	}
 
-	// jose signs with WebCrypto; jsonwebtoken went through Node's crypto polyfill and
-	// cost ~2 ms of Worker CPU per mint (#236). The extension reads its user from the
-	// old Hasura claims block; #252 drops it with an extension release.
-	const token = await new SignJWT({
-		'https://hasura.io/jwt/claims': {
-			'x-hasura-allowed-roles': ['user'],
-			'x-hasura-default-role': 'user',
-			'x-hasura-user-id': session.user.id,
-			'x-hasura-user-email': session.user.email || '',
-			'x-hasura-user-username': session.user.username || ''
-		}
-	})
+	// The extension's 24 h token (#231): `sub` is all extensionUserId() reads. jose
+	// signs with WebCrypto, ~2 ms less Worker CPU than jsonwebtoken (#236).
+	const token = await new SignJWT({})
 		.setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
 		.setSubject(session.user.id)
 		.setIssuedAt()
