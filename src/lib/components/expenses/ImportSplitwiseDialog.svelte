@@ -16,9 +16,9 @@
 	import UserMappingDialog from './UserMappingDialog.svelte';
 	import { parseSplitwiseCsv } from '$lib/utils/splitwiseCsvParser';
 	import type { ParsedCsvData } from '$lib/utils/splitwiseCsvParser';
-	import type { GetBoardMembersQuery } from '$lib/graphql/generated/graphql';
+	import type { BoardMembers } from '$lib/types/models';
 
-	type BoardMember = GetBoardMembersQuery['board_members'][number];
+	type BoardMember = BoardMembers['board_members'][number];
 
 	interface Props {
 		open: boolean;

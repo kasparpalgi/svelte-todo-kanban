@@ -6,7 +6,7 @@
 	import { loggingStore } from '$lib/stores/logging.svelte';
 	import { displayMessage } from '$lib/stores/errorSuccess.svelte';
 	import { GithubIcon, Loader2 } from 'lucide-svelte';
-	import type { ListFieldsFragment } from '$lib/graphql/generated/graphql';
+	import type { ListFields } from '$lib/types/models';
 	import { t } from '$lib/i18n';
 
 	let {
@@ -19,7 +19,7 @@
 		open: boolean;
 		boardId: string;
 		boardName: string;
-		lists: ListFieldsFragment[];
+		lists: ListFields[];
 		onImportComplete?: () => void;
 	} = $props();
 

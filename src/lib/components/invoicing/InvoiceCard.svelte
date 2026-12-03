@@ -6,10 +6,10 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Trash2, ChevronDown, ChevronUp, CheckCircle, Send } from 'lucide-svelte';
-	import type { InvoiceFieldsFragment } from '$lib/graphql/generated/graphql';
+	import type { InvoiceFields } from '$lib/types/models';
 
 	interface Props {
-		invoice: InvoiceFieldsFragment;
+		invoice: InvoiceFields;
 	}
 
 	let { invoice }: Props = $props();

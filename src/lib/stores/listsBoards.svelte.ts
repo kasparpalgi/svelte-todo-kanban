@@ -1,13 +1,13 @@
 /** @file src/lib/stores/listsBoards.svelte.ts */
 import { call } from '$lib/api/call';
 import { browser } from '$app/environment';
-import type { ListFieldsFragment, BoardFieldsFragment } from '$lib/graphql/generated/graphql';
+import type { ListFields, BoardFields } from '$lib/types/models';
 import type { ListBoardStoreResult } from '$lib/types/listBoard';
 import { displayMessage } from './errorSuccess.svelte';
 import { userStore } from './user.svelte';
 
 export function canEditBoard(
-	board: BoardFieldsFragment | null,
+	board: BoardFields | null,
 	userId: string | undefined
 ): boolean {
 	if (!board || !userId) return false;
@@ -17,10 +17,10 @@ export function canEditBoard(
 }
 
 function createListsStore() {
-	let lists = $state<ListFieldsFragment[]>([]);
-	let boards = $state<BoardFieldsFragment[]>([]);
-	let archivedBoards = $state<BoardFieldsFragment[]>([]);
-	let selectedBoard = $state<BoardFieldsFragment | null>(null);
+	let lists = $state<ListFields[]>([]);
+	let boards = $state<BoardFields[]>([]);
+	let archivedBoards = $state<BoardFields[]>([]);
+	let selectedBoard = $state<BoardFields | null>(null);
 	let loading = $state(false);
 	let error = $state<string | null>(null);
 	let initialized = $state(false);
@@ -42,13 +42,13 @@ function createListsStore() {
 	);
 
 	// Cards carry only `list.board.id` (#222); the full board lives here once.
-	function boardById(id: string | null | undefined): BoardFieldsFragment | undefined {
+	function boardById(id: string | null | undefined): BoardFields | undefined {
 		if (!id) return undefined;
 		if (selectedBoard?.id === id) return selectedBoard;
 		return boards.find((b) => b.id === id) ?? archivedBoards.find((b) => b.id === id);
 	}
 
-	async function loadLists(): Promise<ListFieldsFragment[]> {
+	async function loadLists(): Promise<ListFields[]> {
 		if (!browser) return [];
 
 		loading = true;
@@ -77,7 +77,7 @@ function createListsStore() {
 		return !!user?.id;
 	}
 
-	async function loadBoards(): Promise<BoardFieldsFragment[]> {
+	async function loadBoards(): Promise<BoardFields[]> {
 		if (!browser) return [];
 
 		try {
@@ -99,7 +99,7 @@ function createListsStore() {
 				// A refresh (30 s poll, focus) must not swap the board the user is on:
 				// lastBoardAlias/localStorage can point elsewhere (another tab or e2e
 				// worker), which filtered every list off the page (#225).
-				let selected: BoardFieldsFragment | undefined = selectedBoard
+				let selected: BoardFields | undefined = selectedBoard
 					? boards.find((b) => b.id === selectedBoard?.id)
 					: undefined;
 
@@ -138,7 +138,7 @@ function createListsStore() {
 	async function createList(
 		name: string,
 		boardId?: string
-	): Promise<ListBoardStoreResult<ListFieldsFragment>> {
+	): Promise<ListBoardStoreResult<ListFields>> {
 		if (!browser) return { success: false, message: 'Not in browser' };
 		if (!name.trim()) return { success: false, message: 'Name is required' };
 		if (!boardId) return { success: false, message: 'Board is required' };
@@ -166,7 +166,7 @@ function createListsStore() {
 	async function updateList(
 		id: string,
 		updates: { name?: string; sort_order?: number; board_id?: string }
-	): Promise<ListBoardStoreResult<ListFieldsFragment>> {
+	): Promise<ListBoardStoreResult<ListFields>> {
 		if (!browser) return { success: false, message: 'Not in browser' };
 
 		const listIndex = lists.findIndex((l) => l.id === id);
@@ -208,7 +208,7 @@ function createListsStore() {
 		}
 	}
 
-	async function createBoard(name: string): Promise<ListBoardStoreResult<BoardFieldsFragment>> {
+	async function createBoard(name: string): Promise<ListBoardStoreResult<BoardFields>> {
 		if (!browser) return { success: false, message: 'Not in browser' };
 		if (!name.trim()) return { success: false, message: 'Name is required' };
 
@@ -241,7 +241,7 @@ function createListsStore() {
 		id: string,
 		updates: Partial<
 			Pick<
-				BoardFieldsFragment,
+				BoardFields,
 				| 'name'
 				| 'sort_order'
 				| 'github'
@@ -252,7 +252,7 @@ function createListsStore() {
 				| 'client_id'
 			>
 		>
-	): Promise<ListBoardStoreResult<BoardFieldsFragment>> {
+	): Promise<ListBoardStoreResult<BoardFields>> {
 		if (!browser) return { success: false, message: 'Not in browser' };
 
 		const boardIndex = boards.findIndex((b) => b.id === id);
@@ -280,7 +280,7 @@ function createListsStore() {
 		id: string,
 		isPublic: boolean,
 		allowPublicComments: boolean = false
-	): Promise<ListBoardStoreResult<BoardFieldsFragment>> {
+	): Promise<ListBoardStoreResult<BoardFields>> {
 		return updateBoard(id, {
 			is_public: isPublic,
 			allow_public_comments: isPublic ? allowPublicComments : false
@@ -305,7 +305,7 @@ function createListsStore() {
 		}
 	}
 
-	async function loadArchivedBoards(): Promise<BoardFieldsFragment[]> {
+	async function loadArchivedBoards(): Promise<BoardFields[]> {
 		if (!browser) return [];
 
 		try {
@@ -324,7 +324,7 @@ function createListsStore() {
 		}
 	}
 
-	async function archiveBoard(id: string): Promise<ListBoardStoreResult<BoardFieldsFragment>> {
+	async function archiveBoard(id: string): Promise<ListBoardStoreResult<BoardFields>> {
 		if (!browser) return { success: false, message: 'Not in browser' };
 
 		const boardIndex = boards.findIndex((b) => b.id === id);
@@ -352,7 +352,7 @@ function createListsStore() {
 		}
 	}
 
-	async function restoreBoard(id: string): Promise<ListBoardStoreResult<BoardFieldsFragment>> {
+	async function restoreBoard(id: string): Promise<ListBoardStoreResult<BoardFields>> {
 		if (!browser) return { success: false, message: 'Not in browser' };
 
 		const boardIndex = archivedBoards.findIndex((b) => b.id === id);
@@ -380,7 +380,7 @@ function createListsStore() {
 	// user opens a public board (or one shared to them) by direct URL that isn't in
 	// their own board list — it selects the board for viewing without adding it to
 	// the switcher. Returns the board, or null when not found / not readable.
-	async function loadBoardByAlias(alias: string): Promise<BoardFieldsFragment | null> {
+	async function loadBoardByAlias(alias: string): Promise<BoardFields | null> {
 		if (!browser || !alias) return null;
 
 		try {
@@ -397,7 +397,7 @@ function createListsStore() {
 		}
 	}
 
-	async function setSelectedBoard(board: BoardFieldsFragment | null) {
+	async function setSelectedBoard(board: BoardFields | null) {
 		selectedBoard = board;
 		if (browser) {
 			if (board) {

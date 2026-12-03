@@ -23,13 +23,13 @@
 	} from '$lib/components/ui/dialog';
 	import { Calendar as CalendarIcon, Plus, X } from 'lucide-svelte';
 	import { cn } from '$lib/utils';
-	import type { ListFieldsFragment } from '$lib/graphql/generated/graphql';
+	import type { ListFields } from '$lib/types/models';
 	import type { DateValue } from '@internationalized/date';
 
 	interface Props {
 		open: boolean;
 		boardId: string;
-		lists: ListFieldsFragment[];
+		lists: ListFields[];
 		lang: string;
 		onCreated?: (invoiceId: string) => void;
 	}

@@ -2,7 +2,7 @@
 
 import { browser } from '$app/environment';
 import { call } from '$lib/api/call';
-import type { GetBoardExpensesQuery } from '$lib/graphql/generated/graphql';
+import type { BoardExpenses } from '$lib/types/models';
 import {
 	calculateBalances,
 	getBalancesForUser,
@@ -11,7 +11,7 @@ import {
 import type { UserBalance, Settlement } from '$lib/utils/expenseCalculations';
 import type { ParsedCsvData, SplitwiseExpense } from '$lib/utils/splitwiseCsvParser';
 
-type Expense = GetBoardExpensesQuery['expenses'][number];
+type Expense = BoardExpenses['expenses'][number];
 
 interface ExpensesState {
 	expenses: Expense[];

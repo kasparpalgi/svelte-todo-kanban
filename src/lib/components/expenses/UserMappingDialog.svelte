@@ -10,9 +10,9 @@
 	} from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { Label } from '$lib/components/ui/label';
-	import type { GetBoardMembersQuery } from '$lib/graphql/generated/graphql';
+	import type { BoardMembers } from '$lib/types/models';
 
-	type BoardMember = GetBoardMembersQuery['board_members'][number];
+	type BoardMember = BoardMembers['board_members'][number];
 
 	interface Props {
 		open: boolean;

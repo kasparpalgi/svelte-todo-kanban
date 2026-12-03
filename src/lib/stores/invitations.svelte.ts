@@ -2,7 +2,7 @@
 import { call } from '$lib/api/call';
 import { browser } from '$app/environment';
 import { userStore } from './user.svelte';
-import type { BoardInvitationFieldsFragment } from '$lib/graphql/generated/graphql';
+import type { BoardInvitationFields } from '$lib/types/models';
 import type { InvitationsState, StoreResult } from '$lib/types/invitation';
 
 function createInvitationsStore() {
@@ -13,7 +13,7 @@ function createInvitationsStore() {
 		initialized: false
 	});
 
-	async function loadMyInvitations(): Promise<BoardInvitationFieldsFragment[]> {
+	async function loadMyInvitations(): Promise<BoardInvitationFields[]> {
 		if (!browser) return [];
 
 		if (!userStore.user?.id) return [];

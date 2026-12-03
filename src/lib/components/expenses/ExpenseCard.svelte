@@ -1,6 +1,6 @@
 <script lang="ts">
 	/** @file src/lib/components/expenses/ExpenseCard.svelte */
-	import type { GetBoardExpensesQuery } from '$lib/graphql/generated/graphql';
+	import type { BoardExpenses } from '$lib/types/models';
 	import * as Avatar from '$lib/components/ui/avatar';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
@@ -8,7 +8,7 @@
 	import { formatCurrency } from '$lib/utils/expenseCalculations';
 	import { page } from '$app/stores';
 
-	type Expense = GetBoardExpensesQuery['expenses'][number];
+	type Expense = BoardExpenses['expenses'][number];
 
 	interface Props {
 		expense: Expense;

@@ -6,9 +6,9 @@
 	import { listsStore } from '$lib/stores/listsBoards.svelte';
 	import { effectiveRatio, formatUsd, formatPlanCurrency } from '$lib/utils/claudeCost';
 	import { Sparkles } from 'lucide-svelte';
-	import type { TodoFieldsFragment } from '$lib/graphql/generated/graphql';
+	import type { TodoFields } from '$lib/types/models';
 
-	let { todo }: { todo: TodoFieldsFragment } = $props();
+	let { todo }: { todo: TodoFields } = $props();
 
 	const owner = $derived(listsStore.boardById(todo.list?.board?.id)?.user);
 	const costUsd = $derived(todo.claude_usages_aggregate?.aggregate?.sum?.cost_usd ?? 0);

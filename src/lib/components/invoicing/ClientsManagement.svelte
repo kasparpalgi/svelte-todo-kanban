@@ -23,13 +23,13 @@
 		DialogFooter
 	} from '$lib/components/ui/dialog';
 	import { Plus, Pencil, Trash2, Building2 } from 'lucide-svelte';
-	import type { ClientFieldsFragment } from '$lib/graphql/generated/graphql';
+	import type { ClientFields } from '$lib/types/models';
 
 	const clients = $derived(clientsStore.clients);
 	const loading = $derived(clientsStore.loading);
 
 	let dialogOpen = $state(false);
-	let editingClient = $state<ClientFieldsFragment | null>(null);
+	let editingClient = $state<ClientFields | null>(null);
 	let saving = $state(false);
 	let users = $state<OpOutput<'getBoardPeople'>>([]);
 
@@ -72,7 +72,7 @@
 		dialogOpen = true;
 	}
 
-	function openEdit(client: ClientFieldsFragment) {
+	function openEdit(client: ClientFields) {
 		editingClient = client;
 		form = {
 			name: client.name,
@@ -123,7 +123,7 @@
 		}
 	}
 
-	async function handleDelete(client: ClientFieldsFragment) {
+	async function handleDelete(client: ClientFields) {
 		if (!confirm($t('clients.delete_confirm', { name: client.name }))) return;
 		const result = await clientsStore.deleteClient(client.id);
 		if (result.success) displayMessage($t('clients.deleted'), 2000, true);

@@ -3,12 +3,12 @@
 // notifies the card's assignees and subscribers; the browser only syncs GitHub.
 import { call } from '$lib/api/call';
 import { browser } from '$app/environment';
-import type { CommentFieldsFragment } from '$lib/graphql/generated/graphql';
+import type { CommentFields } from '$lib/types/models';
 import type { StoreResult } from '$lib/types/todo';
 import { listsStore } from './listsBoards.svelte';
 
 interface CommentsState {
-	comments: CommentFieldsFragment[];
+	comments: CommentFields[];
 	loading: boolean;
 	error: string | null;
 	totalCount: number;
@@ -29,12 +29,12 @@ function createCommentsStore() {
 	});
 
 	/** Write a comment back by id: an await may have reordered the list. */
-	function replaceComment(id: string, comment: CommentFieldsFragment) {
+	function replaceComment(id: string, comment: CommentFields) {
 		const index = state.comments.findIndex((c) => c.id === id);
 		if (index !== -1) state.comments[index] = comment;
 	}
 
-	async function loadComments(todoId: string): Promise<CommentFieldsFragment[]> {
+	async function loadComments(todoId: string): Promise<CommentFields[]> {
 		if (!browser) return [];
 
 		// Reset if loading a different todo

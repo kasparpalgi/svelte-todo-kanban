@@ -48,7 +48,6 @@ const createMockTodo = (overrides: Partial<BoardTodo> = {}): BoardTodo => ({
 	assignees: [],
 	subscribers: [],
 	claude_usages_aggregate: { aggregate: null },
-	__typename: 'todos',
 	...overrides
 });
 
@@ -154,9 +153,7 @@ describe('TodoFilteringStore', () => {
 					sort_order: 1,
 					board: {
 						id: 'board1',
-						__typename: 'boards'
 					},
-					__typename: 'lists'
 				}
 			}),
 			createMockTodo({
@@ -169,9 +166,7 @@ describe('TodoFilteringStore', () => {
 					sort_order: 1,
 					board: {
 						id: 'board1',
-						__typename: 'boards'
 					},
-					__typename: 'lists'
 				}
 			}),
 			createMockTodo({
@@ -185,9 +180,7 @@ describe('TodoFilteringStore', () => {
 					sort_order: 1,
 					board: {
 						id: 'board1',
-						__typename: 'boards'
 					},
-					__typename: 'lists'
 				}
 			}),
 			createMockTodo({
@@ -201,9 +194,7 @@ describe('TodoFilteringStore', () => {
 					sort_order: 1,
 					board: {
 						id: 'board1',
-						__typename: 'boards'
 					},
-					__typename: 'lists'
 				}
 			})
 		];
@@ -237,9 +228,7 @@ describe('TodoFilteringStore', () => {
 						sort_order: 1,
 						board: {
 							id: 'board1',
-							__typename: 'boards'
 						},
-						__typename: 'lists'
 					}
 				}),
 				createMockTodo({
@@ -252,9 +241,7 @@ describe('TodoFilteringStore', () => {
 						sort_order: 1,
 						board: {
 							id: 'board1',
-							__typename: 'boards'
 						},
-						__typename: 'lists'
 					}
 				}),
 				createMockTodo({
@@ -267,9 +254,7 @@ describe('TodoFilteringStore', () => {
 						sort_order: 1,
 						board: {
 							id: 'board1',
-							__typename: 'boards'
 						},
-						__typename: 'lists'
 					}
 				})
 			];
@@ -409,7 +394,6 @@ describe('TodoFilteringStore', () => {
 					name: 'Work',
 					sort_order: 1,
 					board: { id: 'board1', name: 'B', alias: 'b', sort_order: 1, user: {} },
-					__typename: 'lists'
 				} as BoardTodo['list'],
 				...overrides
 			});

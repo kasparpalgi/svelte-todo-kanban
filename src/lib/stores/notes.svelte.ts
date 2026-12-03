@@ -2,10 +2,10 @@
 import { call } from '$lib/api/call';
 import { browser } from '$app/environment';
 import type { StoreResult } from '$lib/types/todo';
-import type { NoteCoreFieldsFragment } from '$lib/graphql/generated/graphql';
+import type { NoteCoreFields } from '$lib/types/models';
 
 // Queries return one level of subnotes; the store handles the tree recursively.
-export type Note = NoteCoreFieldsFragment & { subnotes?: Note[] };
+export type Note = NoteCoreFields & { subnotes?: Note[] };
 
 interface NotesState {
 	notes: Note[];

@@ -14,7 +14,7 @@
 	import { formatDateWithFuture } from '$lib/utils/dateTime.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Calendar } from 'lucide-svelte';
-	import type { BoardFieldsFragment } from '$lib/graphql/generated/graphql';
+	import type { BoardFields } from '$lib/types/models';
 
 	const lang = $derived(getEffectiveLocale(page.params.lang, userStore.user?.locale));
 	const userId = $derived(userStore.user?.id);
@@ -37,7 +37,7 @@
 		if (boardIds) backlogStore.load(boardIds.split(','));
 	});
 
-	const boardParams = (board: BoardFieldsFragment) => ({
+	const boardParams = (board: BoardFields) => ({
 		lang,
 		username: board.user?.username ?? '',
 		board: board.alias ?? ''

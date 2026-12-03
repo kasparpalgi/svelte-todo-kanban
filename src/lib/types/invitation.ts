@@ -1,7 +1,7 @@
-import type { BoardInvitationFieldsFragment } from "$lib/graphql/generated/graphql";
+import type { BoardInvitationFields } from '$lib/types/models';
 
 export interface InvitationsState {
-	myInvitations: BoardInvitationFieldsFragment[];
+	myInvitations: BoardInvitationFields[];
 	loading: boolean;
 	error: string | null;
 	initialized: boolean;

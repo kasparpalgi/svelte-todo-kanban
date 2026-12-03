@@ -33,7 +33,7 @@
 	import { todosStore } from '$lib/stores/todos.svelte';
 	import { displayMessage } from '$lib/stores/errorSuccess.svelte';
 	import { actionState } from '$lib/stores/states.svelte';
-	import type { ListFieldsFragment } from '$lib/graphql/generated/graphql';
+	import type { ListFields } from '$lib/types/models';
 
 	let showListDialog = $state(false);
 	let editingList = $state<{ id: string; name: string } | null>(null);
@@ -109,7 +109,7 @@
 		}
 	}
 
-	function startEditList(list: ListFieldsFragment) {
+	function startEditList(list: ListFields) {
 		editingList = { id: list.id, name: list.name };
 		editingListName = list.name;
 	}

@@ -47,7 +47,7 @@ describe('board load before user hydration (#206)', () => {
 	beforeEach(async () => {
 		// loadBoards() lazily imports this large module; a cold import is slow
 		// enough to hide the race (which is why the bug was intermittent in prod).
-		await import('$lib/graphql/generated/graphql');
+		await import('$lib/types/models');
 		await import('$lib/stores/states.svelte');
 		const { userStore } = await import('../user.svelte');
 		const { listsStore } = await import('../listsBoards.svelte');

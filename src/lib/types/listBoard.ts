@@ -1,8 +1,8 @@
 import type {
-	BoardFieldsFragment,
-	BoardInvitationFieldsFragment,
-	BoardMemberFieldsFragment
-} from '$lib/graphql/generated/graphql';
+	BoardFields,
+	BoardInvitationFields,
+	BoardMemberFields
+} from '$lib/types/models';
 
 export interface ListBoardStoreResult<T = any> {
 	success: boolean;
@@ -27,26 +27,26 @@ export interface GithubRepoSelectorProps {
 }
 
 export interface MembersProps {
-	board: BoardFieldsFragment;
+	board: BoardFields;
 	open: boolean;
 	onClose: () => void;
 }
 
 export interface VisibilityProps {
-	board: BoardFieldsFragment;
+	board: BoardFields;
 	open: boolean;
 	onClose: () => void;
 }
 
 export interface CustomizeProps {
-	board: BoardFieldsFragment;
+	board: BoardFields;
 	open: boolean;
 	onClose: () => void;
 }
 
 export interface BoardMembersState {
-	members: BoardMemberFieldsFragment[];
-	invitations: BoardInvitationFieldsFragment[];
+	members: BoardMemberFields[];
+	invitations: BoardInvitationFields[];
 	loading: boolean;
 	error: string | null;
 }

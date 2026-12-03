@@ -27,7 +27,6 @@ const card = (overrides: Partial<BoardTodo> = {}): BoardTodo => ({
 	assignees: [],
 	subscribers: [],
 	claude_usages_aggregate: { aggregate: null },
-	__typename: 'todos',
 	...overrides
 });
 

@@ -3,15 +3,15 @@
 import { browser } from '$app/environment';
 import { call } from '$lib/api/call';
 import type {
-	InvoiceFieldsFragment,
-	GetTodosForInvoicingQuery
-} from '$lib/graphql/generated/graphql';
+	InvoiceFields,
+	TodosForInvoicing
+} from '$lib/types/models';
 import { displayMessage } from './errorSuccess.svelte';
 
-type InvoiceTodo = GetTodosForInvoicingQuery['todos'][number];
+type InvoiceTodo = TodosForInvoicing['todos'][number];
 
 interface InvoicingState {
-	invoices: InvoiceFieldsFragment[];
+	invoices: InvoiceFields[];
 	todosForInvoicing: InvoiceTodo[];
 	loading: boolean;
 	error: string | null;

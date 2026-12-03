@@ -28,3 +28,29 @@ schema.
 _GitHub issue #273 — end the commit subject with `(#273)`._
 
 _From Kanban card `1ca72e3d-65fb-4662-8c34-19fe53974113`, moved to the agent list._
+
+
+## Results
+
+**Summary** — First slice only. `273-opsRunOnlyD1.md` (#272) has not run: the Hasura op
+bodies and `documents.ts` are still there, and the 11 server ops (`boards`, `todos`, `lists`,
+`comments`, `invitations`, `invoices`, `logs`, `notes`, `members`, `notifications`, `activity`,
+`cardAccess`, `op.ts`) still import `Order_By`, `*_Bool_Exp` and `TypedDocumentString` from
+`$lib/graphql/generated`. So `src/lib/graphql/` and the `graphql` package cannot be deleted yet.
+The client side no longer needs them: new `src/lib/types/models.ts` holds the app's own row
+types (`TodoFields`, `BoardFields`, `ListFields`, `BoardMemberFields`, `BoardInvitationFields`,
+`CommentFields`, `NoteCoreFields`, `ClientFields`, `InvoiceCompanyFields`, `InvoiceFields`,
+`BoardExpenses`, `BoardMembers`, `TodosForInvoicing`), same shapes as before, minus `__typename`.
+All 34 stores / components / types / utils / tests that imported the generated file now import it.
+
+**Files changed** — created `src/lib/types/models.ts`; modified 33 client files (imports and
+the `…Fragment`/`…Query` names → `…Fields`/`BoardExpenses`/`BoardMembers`); 5 store tests lose
+their `__typename` fixture lines.
+
+**Verification** — `npm run check` 0 errors; `npx vitest run` 74 files / 691 tests pass.
+`npm test`'s Playwright half fails at `e2e/auth.setup.ts` (no signed-in app in this run's
+environment); local e2e, deploy and live e2e were not run — nothing server-side changed.
+
+**Deviations** — Steps 2 (delete `src/lib/graphql/`, drop `graphql`), 3 (workflow lines)
+and 4 (`CLAUDE.md` line) are not done: they need #272 first. Left for
+`276-ownTypesDropGraphqlRest.md` (Backlog, runs after `273-opsRunOnlyD1.md`).

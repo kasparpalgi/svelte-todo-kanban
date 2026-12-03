@@ -2,11 +2,11 @@
 
 import { browser } from '$app/environment';
 import { call } from '$lib/api/call';
-import type { ClientFieldsFragment } from '$lib/graphql/generated/graphql';
+import type { ClientFields } from '$lib/types/models';
 import { displayMessage } from './errorSuccess.svelte';
 
 interface ClientsState {
-	clients: ClientFieldsFragment[];
+	clients: ClientFields[];
 	loading: boolean;
 	error: string | null;
 }
@@ -34,7 +34,7 @@ function createClientsStore() {
 	}
 
 	async function createClient(
-		input: Omit<ClientFieldsFragment, 'id' | 'user_id' | 'created_at' | 'updated_at'>
+		input: Omit<ClientFields, 'id' | 'user_id' | 'created_at' | 'updated_at'>
 	) {
 		try {
 			const client = await call('createClient', input);
@@ -49,7 +49,7 @@ function createClientsStore() {
 		}
 	}
 
-	async function updateClient(id: string, updates: Partial<ClientFieldsFragment>) {
+	async function updateClient(id: string, updates: Partial<ClientFields>) {
 		const idx = state.clients.findIndex((c) => c.id === id);
 		if (idx === -1) return { success: false, message: 'Client not found' };
 

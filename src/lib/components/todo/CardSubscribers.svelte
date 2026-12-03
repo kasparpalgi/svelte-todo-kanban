@@ -16,9 +16,9 @@
 		DropdownMenuCheckboxItem
 	} from '$lib/components/ui/dropdown-menu';
 	import { Bell } from 'lucide-svelte';
-	import type { TodoFieldsFragment } from '$lib/graphql/generated/graphql';
+	import type { TodoFields } from '$lib/types/models';
 
-	let { todo }: { todo: TodoFieldsFragment } = $props();
+	let { todo }: { todo: TodoFields } = $props();
 	let isOpen = $state(false);
 
 	const user = $derived(userStore.user);

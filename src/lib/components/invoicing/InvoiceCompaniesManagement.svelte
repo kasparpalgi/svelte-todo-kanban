@@ -23,13 +23,13 @@
 		DialogFooter
 	} from '$lib/components/ui/dialog';
 	import { Plus, Pencil, Trash2, Building } from 'lucide-svelte';
-	import type { InvoiceCompanyFieldsFragment } from '$lib/graphql/generated/graphql';
+	import type { InvoiceCompanyFields } from '$lib/types/models';
 
 	const companies = $derived(invoiceCompaniesStore.companies);
 	const loading = $derived(invoiceCompaniesStore.loading);
 
 	let dialogOpen = $state(false);
-	let editingCompany = $state<InvoiceCompanyFieldsFragment | null>(null);
+	let editingCompany = $state<InvoiceCompanyFields | null>(null);
 	let saving = $state(false);
 
 	let form = $state({
@@ -60,7 +60,7 @@
 		dialogOpen = true;
 	}
 
-	function openEdit(company: InvoiceCompanyFieldsFragment) {
+	function openEdit(company: InvoiceCompanyFields) {
 		editingCompany = company;
 		form = {
 			name: company.name,
@@ -106,7 +106,7 @@
 		saving = false;
 	}
 
-	async function handleDelete(company: InvoiceCompanyFieldsFragment) {
+	async function handleDelete(company: InvoiceCompanyFields) {
 		if (!confirm($t('invoice_companies.delete_confirm', { name: company.name }))) return;
 		const result = await invoiceCompaniesStore.deleteCompany(company.id);
 		if (result.success) displayMessage($t('invoice_companies.deleted'), 2000, true);

@@ -1,7 +1,7 @@
 /** @file src/lib/stores/__tests__/listsBoards-archive.test.ts */
 import { listsStore } from '../listsBoards.svelte';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { BoardFieldsFragment } from '$lib/graphql/generated/graphql';
+import type { BoardFields } from '$lib/types/models';
 
 vi.mock('$env/static/public', () => ({}));
 
@@ -41,7 +41,7 @@ const localStorageMock = (() => {
 })();
 vi.stubGlobal('localStorage', localStorageMock);
 
-const createMockBoard = (overrides: Partial<BoardFieldsFragment> = {}): BoardFieldsFragment => ({
+const createMockBoard = (overrides: Partial<BoardFields> = {}): BoardFields => ({
 	id: 'board-1',
 	name: 'Test Board',
 	alias: 'test-board',
@@ -56,7 +56,6 @@ const createMockBoard = (overrides: Partial<BoardFieldsFragment> = {}): BoardFie
 	labels: [],
 	user: { id: 'user-1', username: 'testuser', email: 'test@example.com' },
 	board_members: [],
-	__typename: 'boards',
 	...overrides
 });
 

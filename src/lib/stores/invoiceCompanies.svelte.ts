@@ -2,11 +2,11 @@
 
 import { browser } from '$app/environment';
 import { call } from '$lib/api/call';
-import type { InvoiceCompanyFieldsFragment } from '$lib/graphql/generated/graphql';
+import type { InvoiceCompanyFields } from '$lib/types/models';
 import { displayMessage } from './errorSuccess.svelte';
 
 interface InvoiceCompaniesState {
-	companies: InvoiceCompanyFieldsFragment[];
+	companies: InvoiceCompanyFields[];
 	loading: boolean;
 	error: string | null;
 }
@@ -32,7 +32,7 @@ function createInvoiceCompaniesStore() {
 	}
 
 	async function createCompany(
-		input: Omit<InvoiceCompanyFieldsFragment, 'id' | 'user_id' | 'created_at' | 'updated_at'>
+		input: Omit<InvoiceCompanyFields, 'id' | 'user_id' | 'created_at' | 'updated_at'>
 	) {
 		try {
 			const company = await call('createInvoiceCompany', input);
@@ -50,7 +50,7 @@ function createInvoiceCompaniesStore() {
 		}
 	}
 
-	async function updateCompany(id: string, updates: Partial<InvoiceCompanyFieldsFragment>) {
+	async function updateCompany(id: string, updates: Partial<InvoiceCompanyFields>) {
 		const idx = state.companies.findIndex((c) => c.id === id);
 		if (idx === -1) return { success: false, message: 'Company not found' };
 

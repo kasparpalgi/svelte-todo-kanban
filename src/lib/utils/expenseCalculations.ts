@@ -1,8 +1,8 @@
 /** @file src/lib/utils/expenseCalculations.ts */
 
-import type { GetBoardExpensesQuery } from '$lib/graphql/generated/graphql';
+import type { BoardExpenses } from '$lib/types/models';
 
-type Expense = GetBoardExpensesQuery['expenses'][number];
+type Expense = BoardExpenses['expenses'][number];
 
 export interface UserBalance {
 	userId: string;

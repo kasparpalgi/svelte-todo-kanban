@@ -1,4 +1,4 @@
-import type { TodoFieldsFragment } from '$lib/graphql/generated/graphql';
+import type { TodoFields } from '$lib/types/models';
 import type { TodoImage } from './imageUpload';
 
 export type Priority = 'low' | 'medium' | 'high';
@@ -12,7 +12,7 @@ export type { AgentMachine } from '$lib/utils/agentMachine';
  * A card as the board holds it: the light TodoFields (#211). `content` is the full body,
  * there only once the card was opened, edited or saved — the face uses `content_preview`.
  */
-export type BoardTodo = TodoFieldsFragment & { content?: string | null };
+export type BoardTodo = TodoFields & { content?: string | null };
 
 export interface TodosState {
 	todos: BoardTodo[];

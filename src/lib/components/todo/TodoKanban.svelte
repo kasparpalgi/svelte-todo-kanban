@@ -19,12 +19,12 @@
 	import { Plus, RefreshCw, ChevronDown, AlertTriangle, X } from 'lucide-svelte';
 	import KanbanColumn from './KanbanColumn.svelte';
 	import { autoScrollIntent, sortOrderChanges, type ScrollIntent } from '$lib/utils/cardDrag';
-	import type { TodoFieldsFragment } from '$lib/graphql/generated/graphql';
+	import type { TodoFields } from '$lib/types/models';
 	import type { CardMoveDirection } from '$lib/types/todo';
 	import { claudeUsageStore } from '$lib/stores/claudeUsage.svelte';
 	import { effectiveRatio, formatUsd, formatPlanCurrency } from '$lib/utils/claudeCost';
 
-	let draggedTodo = $state<TodoFieldsFragment | null>(null);
+	let draggedTodo = $state<TodoFields | null>(null);
 	let dropTarget = $state<{
 		listId: string;
 		index: number;
@@ -141,7 +141,7 @@
 
 	let dragStartTime = $state(0);
 
-	function handleDragStart(todo: TodoFieldsFragment) {
+	function handleDragStart(todo: TodoFields) {
 		draggedTodo = todo;
 		dropTarget = null;
 		dragStartTime = Date.now();
@@ -393,7 +393,7 @@
 	}
 
 	/** Keyboard alternative to dragging — Ctrl/Cmd + arrows on a focused card. */
-	async function handleMoveCard(todo: TodoFieldsFragment, direction: CardMoveDirection) {
+	async function handleMoveCard(todo: TodoFields, direction: CardMoveDirection) {
 		const groups = kanbanLists();
 		const sourceListId = todo.list?.id || 'inbox';
 		const sourceIndex = groups.findIndex((g) => g.list.id === sourceListId);

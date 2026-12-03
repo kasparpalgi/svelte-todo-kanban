@@ -5,9 +5,9 @@ import { call } from '$lib/api/call';
 import { locale } from '$lib/i18n';
 import { displayMessage } from './errorSuccess.svelte';
 import type {
-	BoardMemberFieldsFragment,
-	BoardInvitationFieldsFragment
-} from '$lib/graphql/generated/graphql';
+	BoardMemberFields,
+	BoardInvitationFields
+} from '$lib/types/models';
 import type { BoardMembersState, BoardStoreResultGeneric } from '$lib/types/listBoard';
 
 function createBoardMembersStore() {
@@ -18,7 +18,7 @@ function createBoardMembersStore() {
 		error: null
 	});
 
-	async function loadMembers(boardId: string): Promise<BoardMemberFieldsFragment[]> {
+	async function loadMembers(boardId: string): Promise<BoardMemberFields[]> {
 		if (!browser) return [];
 
 		state.loading = true;
@@ -41,7 +41,7 @@ function createBoardMembersStore() {
 		boardId: string,
 		emailOrUsername: string,
 		role: 'editor' | 'viewer'
-	): Promise<BoardStoreResultGeneric<BoardInvitationFieldsFragment>> {
+	): Promise<BoardStoreResultGeneric<BoardInvitationFields>> {
 		if (!browser) return { success: false, message: 'Not in browser' };
 		if (!emailOrUsername.trim())
 			return { success: false, message: 'Email or username is required' };
@@ -115,7 +115,7 @@ function createBoardMembersStore() {
 	async function updateMemberRole(
 		memberId: string,
 		role: 'owner' | 'editor' | 'viewer'
-	): Promise<BoardStoreResultGeneric<BoardMemberFieldsFragment>> {
+	): Promise<BoardStoreResultGeneric<BoardMemberFields>> {
 		if (!browser) return { success: false, message: 'Not in browser' };
 
 		const memberIndex = state.members.findIndex((m) => m.id === memberId);
@@ -161,7 +161,7 @@ function createBoardMembersStore() {
 		}
 	}
 
-	async function loadInvitations(boardId: string): Promise<BoardInvitationFieldsFragment[]> {
+	async function loadInvitations(boardId: string): Promise<BoardInvitationFields[]> {
 		if (!browser) return [];
 
 		state.loading = true;

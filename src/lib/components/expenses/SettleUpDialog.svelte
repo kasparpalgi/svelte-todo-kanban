@@ -14,9 +14,9 @@
 	import { expensesStore } from '$lib/stores/expenses.svelte';
 	import { displayMessage } from '$lib/stores/errorSuccess.svelte';
 	import { formatCurrency } from '$lib/utils/expenseCalculations';
-	import type { GetBoardMembersQuery } from '$lib/graphql/generated/graphql';
+	import type { BoardMembers } from '$lib/types/models';
 
-	type BoardMember = GetBoardMembersQuery['board_members'][number];
+	type BoardMember = BoardMembers['board_members'][number];
 
 	interface Props {
 		open: boolean;
