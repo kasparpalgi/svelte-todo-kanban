@@ -24,3 +24,5 @@ Calendar.
 
 **Done when:** deployed; a POST with another user's id and no session gets 401; adding a
 due date to a card with Google Calendar connected still creates the event.
+
+_GitHub issue #271 — end the commit subject with `(#271)`._
