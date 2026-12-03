@@ -31,9 +31,9 @@ const run = (name: OpName, input: unknown, userId = 'me') =>
 	runOp(name, { userId, db: async () => ({}) as never, d1: db }, ops[name].input.parse(input));
 
 describe('poll', () => {
-	it('stamps the board with changed_at, updated_at, card count and newest card', async () => {
+	it('fingerprints the board by its changed_at and updated_at stamps', async () => {
 		expect(await run('poll', { boardId: B })).toEqual({
-			board: '2026-11-13T10:00:00.000Z|2026-11-12T10:00:00.000Z|2|2026-11-13T11:00:00.000Z',
+			board: '2026-11-13T10:00:00.000Z|2026-11-12T10:00:00.000Z',
 			unread: 1
 		});
 	});

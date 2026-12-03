@@ -2,7 +2,7 @@
 // The runner's boards and cards on D1 (#247). A repo matches `boards.github_repo` exactly
 // (ignoring case) — on Hasura it was a substring of the JSON, so `o/app` also found
 // `o/app-2`. createCard sets the alias the Postgres trigger `set_todo_alias` did.
-import { and, asc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import type { D1 } from '$lib/server/db';
 import { aliasBase, nextFree, prefixRange } from '$lib/server/db/rules';
 import { boards as boardTable, lists, todos } from '$lib/server/db/schema';
@@ -75,10 +75,27 @@ export async function todoAlias(d1: D1, userId: string, title: string) {
 	);
 }
 
+/** `boards.changed_at` on the board the card is on, in the write's batch: the 30 s poll
+ * compares only that stamp, so a runner write must move it as an app write does. */
+export const stampCard = (d1: D1, todoId: string) =>
+	d1
+		.update(boardTable)
+		.set({ changed_at: new Date().toISOString() })
+		.where(
+			inArray(
+				boardTable.id,
+				d1
+					.select({ id: lists.board_id })
+					.from(lists)
+					.innerJoin(todos, eq(todos.list_id, lists.id))
+					.where(eq(todos.id, todoId))
+			)
+		);
+
 export const createCard: RunnerD1Run<'createCard'> = async ({ d1 }, card) => {
 	const id = crypto.randomUUID();
 	const alias = await todoAlias(d1, card.user_id, card.title);
-	await d1.insert(todos).values({ ...card, id, alias });
+	await d1.batch([d1.insert(todos).values({ ...card, id, alias }), stampCard(d1, id)]);
 	return { id };
 };
 
@@ -86,28 +103,38 @@ export const updateCard: RunnerD1Run<'updateCard'> = async ({ d1 }, { id, set })
 	const { github_synced_at: synced, ...rest } = set;
 	const values = { ...rest, ...(synced !== undefined && { github_synced_at: iso(synced) }) };
 	// `updated_at` comes from the schema's $onUpdateFn, as the Postgres trigger did.
-	const result = await d1.update(todos).set(values).where(eq(todos.id, id));
+	const update = d1.update(todos).set(values).where(eq(todos.id, id));
+	// A move to another board stamps the board it leaves as well as the one it lands on.
+	const [result] = set.list_id
+		? (await d1.batch([stampCard(d1, id), update, stampCard(d1, id)])).slice(1)
+		: await d1.batch([update, stampCard(d1, id)]);
 	return { updated: result.meta.changes > 0 };
 };
 
 export const deleteCard: RunnerD1Run<'deleteCard'> = async ({ d1 }, { id }) => {
-	const result = await d1.delete(todos).where(eq(todos.id, id));
+	const [, result] = await d1.batch([stampCard(d1, id), d1.delete(todos).where(eq(todos.id, id))]);
 	return { deleted: result.meta.changes > 0 };
 };
 
 export const claimCard: RunnerD1Run<'claimCard'> = async ({ d1 }, { id, machine }) => {
 	const free = or(isNull(todos.agent_machine), sameText(todos.agent_machine, machine));
-	const result = await d1
-		.update(todos)
-		.set({ agent_machine: machine })
-		.where(and(eq(todos.id, id), free));
+	const [result] = await d1.batch([
+		d1
+			.update(todos)
+			.set({ agent_machine: machine })
+			.where(and(eq(todos.id, id), free)),
+		stampCard(d1, id)
+	]);
 	return { claimed: result.meta.changes === 1 };
 };
 
 export const releaseCard: RunnerD1Run<'releaseCard'> = async ({ d1 }, { id, machine }) => {
-	const result = await d1
-		.update(todos)
-		.set({ agent_machine: null })
-		.where(and(eq(todos.id, id), sameText(todos.agent_machine, machine)));
+	const [result] = await d1.batch([
+		d1
+			.update(todos)
+			.set({ agent_machine: null })
+			.where(and(eq(todos.id, id), sameText(todos.agent_machine, machine))),
+		stampCard(d1, id)
+	]);
 	return { released: result.meta.changes === 1 };
 };
