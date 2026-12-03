@@ -26,3 +26,5 @@ schema.
 5. `npm run check`, `npm test`, local e2e, deploy, live e2e on `https://www.todzz.eu`.
 
 _GitHub issue #273 — end the commit subject with `(#273)`._
+
+_From Kanban card `1ca72e3d-65fb-4662-8c34-19fe53974113`, moved to the agent list._
