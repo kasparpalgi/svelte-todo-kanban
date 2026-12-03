@@ -158,3 +158,73 @@ R2 bucket `todzz-backups` and the dump in it.
 **Verification** — as in items 1–4 above; the production deploy is not yet verified.
 **Deviations** — the dump is in its own private bucket, not `R2_BUCKET_NAME`; the run was cut short
 by the usage limit.
+
+## Results (2026-12-03, mac)
+
+**You can now delete the todzz Hasura and Postgres apps from CapRover on Hetzner**
+(`srv-captain--todzz` and `srv-captain--todzz-db` on `sh`). Leave the box's other apps alone,
+including `iot.todzz.eu`. The final dump is in the private R2 bucket **`todzz-backups`** (EU
+jurisdiction), key **`hasura/todzz-postgres-final-2026-12-02.sql.gz`**: 3,367,377 bytes,
+SHA-256 `d5a388732ba5670190a1e8dc1427fd51afe0609eec5b5336dc23b6bee24068f9`. The deletion
+itself is left to the owner, so this file stays `-BLOCKED.md`.
+
+**Summary** — this run finished step 4 and the open items from the 2026-12-02 run:
+- **Deploy:** `deploy-cloudflare.yml` was green for `df4a0b3` (the lock-file fix plus the
+  Hasura removal). That build went live on production at 2026-12-02 15:26 UTC.
+- **Worker secrets:** deleted `DATA_BACKEND`, `HASURA_ADMIN_SECRET`, `API_ENDPOINT` and
+  `API_ENDPOINT_DEV` from the production Worker `todzz` (2026-12-03 11:40 UTC; three new
+  versions). The deployed code reads none of them. Staging never had them.
+- **Mac `.env` and `.env.test`:** removed `PUBLIC_API_ENV`, `PUBLIC_API_ENDPOINT`,
+  `PUBLIC_API_ENDPOINT_DEV`, `API_ENDPOINT`, `API_ENDPOINT_DEV`, `HASURA_ADMIN_SECRET` and the
+  "Hasura Configuration" heading. The runner's `.env` sync carries this to the other machines,
+  and `scripts/cf-secrets.sh` can't upload them again. The admin secret is still in the
+  CapRover app's env (`HASURA_GRAPHQL_ADMIN_SECRET`) until the app is deleted.
+- **Callers, re-checked:** the nginx logs on `sh` show no GraphQL request to Hasura (either host)
+  from 2026-12-02 15:30 to 2026-12-03 11:45 UTC. They show 1,136 `/healthz` checks, scanners
+  hitting `/console`, and one `POST /v1/metadata` refused with 401. Postgres is still frozen:
+  newest `todos` 2026-11-25 20:01, `comments` 20:02, `notes` 11-22, `logs` 11-21 UTC.
+- **Dump re-checked:** read back from R2 today, same size and SHA-256. The bucket's r2.dev URL
+  is disabled and it has no custom domain.
+- **Follow-ups (Backlog, suffixless):** `272-calendarEventSession.md` (**security:**
+  `/api/calendar-event` takes `userId` from the request body, not the session, so anyone who
+  knows a user id can create events in that user's Google Calendar), `273-opsRunOnlyD1.md` (the
+  ops' dead Hasura `run` bodies and `documents.ts`), `274-ownTypesDropGraphql.md` (own types
+  instead of `src/lib/graphql/generated`, drop `graphql`, drop the `PUBLIC_API_*` lines from
+  the deploy workflow). Added a "Notes from #235" section to `252-dropHasuraJwt.md`.
+- **Memory:** deleted the two Hasura-only notes (migration target, JWT tell). Updated the
+  deploy, D1-plan, chain, test-login, GitHub-token and Vercel notes.
+
+**Chain off Hetzner** — queued nothing. 252 is the only unfinished link, and it needs a person:
+**publish Chrome extension 1.3.0 in the Web Store, then queue `252-dropHasuraJwt.md`.** I
+couldn't confirm the store version (the extension's store id isn't in the repo). Until 1.3.0 is
+live, anyone on 1.2.0 loses the extension's board list and note saving when Hasura is deleted.
+No such call reached Hasura in the window above.
+
+**What's needed from the owner**
+1. Delete `srv-captain--todzz` and `srv-captain--todzz-db` in CapRover on Hetzner (with their
+   volumes, if you want the disk back). The dump above is the backup.
+2. Sign in once with Google on https://www.todzz.eu. No browser was connected, so I could only
+   check the first half: `POST /auth/signin/google` answers 302 to Google with
+   `redirect_uri=https://www.todzz.eu/auth/callback/google`, PKCE and `access_type=offline`, and
+   Google shows its sign-in page (no `redirect_uri_mismatch`). The D1 adapter's Google account link and
+   lookup are tested (`src/lib/server/auth/__tests__/d1.test.ts`), but a Google sign-in hasn't run
+   in production since the switch.
+3. When extension 1.3.0 is in the Web Store, queue `252-dropHasuraJwt.md`.
+4. Triage `272-calendarEventSession.md` first: it is a live security hole.
+
+**Files changed** — `.claude/todo/235-hasuraDecommission-BLOCKED.md` (this Results section),
+`.claude/todo/252-dropHasuraJwt.md` (notes appended), new `.claude/todo/272-calendarEventSession.md`,
+`273-opsRunOnlyD1.md`, `274-ownTypesDropGraphql.md`. Outside git: four Worker secrets deleted;
+`.env` and `.env.test` on the Mac edited; memory notes.
+
+**Verification**
+- `E2E_BASE_URL=https://www.todzz.eu npx playwright test`, run after the secrets were deleted:
+  **32/32 passed** (password sign-in, board load and poll, quick add, card detail, upload area,
+  drag and keyboard reorder, logs, logout).
+- `npm run check`: 0 errors, 0 warnings. `vitest`: 74 files, 690 tests passed. `npm run build`
+  passed, all three with the trimmed `.env`.
+- Google sign-in: first half verified as above; the full sign-in is left to the owner.
+
+**Deviations** — The three new follow-ups don't carry the "Chain off Hetzner" section: they are
+not links in the chain, which ends with 252 (now noted in 252's file). No `package.json` bump:
+this run changed no code, and `e07ee5e` already bumped to 0.52.0 for #235.

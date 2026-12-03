@@ -47,3 +47,16 @@ Rules:
   the 7 days after the cut-over), don't queue it. Finish `-BLOCKED.md`, and give the exact
   date or action in the Results.
 - Copy this whole section into any follow-up file you split off, so the chain carries on.
+
+## Notes from #235 (2026-12-03)
+
+- Hasura's code is gone from this repo (`e07ee5e`), and the Worker secrets `DATA_BACKEND`,
+  `HASURA_ADMIN_SECRET`, `API_ENDPOINT` and `API_ENDPOINT_DEV` were deleted on 2026-12-03.
+  The owner is cleared to delete the todzz Hasura and Postgres apps from CapRover.
+- Once they're deleted, the Hasura-side steps above (the `user` role's permissions, the JWT
+  secret config, "a GraphQL request to Hasura is refused") have nothing left to do.
+  What's left: drop the `https://hasura.io/jwt/claims` block from `/api/auth/token`, which
+  needs extension 1.3.0 live in the Web Store first. Extension 1.2.0 reads its user from that
+  block and lists boards through Hasura, so 1.2.0 stops working once Hasura is deleted.
+  Nothing called Hasura's GraphQL between 2 Dec 15:30 and 3 Dec 11:45 UTC.
+- The "Chain off Hetzner" ends here: nothing comes after 252, so when it ends, queue nothing.
