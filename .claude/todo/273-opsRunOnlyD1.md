@@ -27,3 +27,5 @@ return types type the D1 versions (`ops/d1/types.ts`, `runner/d1/types.ts`). Tha
 
 Split by area across two runs if it doesn't fit one session. `274-ownTypesDropGraphql.md`
 comes after this one.
+
+_GitHub issue #272 — end the commit subject with `(#272)`._
