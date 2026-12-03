@@ -96,6 +96,9 @@ async function cardAlias(ctx: Ctx, title: string) {
 	);
 }
 
+/** A new card's agent tier: Opus 5.5 / medium, not Auto (klarity-claude-kit#39). */
+const DEFAULT_AGENT = { agent_model: 'opus-5.5', agent_effort: 'medium' } as const;
+
 /** A new card, assigned to its creator. */
 export const createTodo: D1Run<'createTodo'> = async (ctx, input) => {
 	const { listId, title, content, sort_order, priority } = input;
@@ -109,7 +112,8 @@ export const createTodo: D1Run<'createTodo'> = async (ctx, input) => {
 		sort_order,
 		priority: priority ?? null,
 		user_id: ctx.userId,
-		alias: await cardAlias(ctx, title)
+		alias: await cardAlias(ctx, title),
+		...DEFAULT_AGENT
 	};
 	await written(
 		ctx,

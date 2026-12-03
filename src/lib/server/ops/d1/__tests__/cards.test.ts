@@ -89,7 +89,13 @@ describe('card writes', () => {
 			alias: string;
 			assigned_to: string;
 		};
-		expect(card).toMatchObject({ alias: 'first1', assigned_to: ME, content: null });
+		expect(card).toMatchObject({
+			alias: 'first1',
+			assigned_to: ME,
+			content: null,
+			agent_model: 'opus-5.5',
+			agent_effort: 'medium'
+		});
 		expect(rows(`SELECT action_type, user_id FROM activity_logs`)).toEqual([
 			{ action_type: 'created', user_id: ME }
 		]);
