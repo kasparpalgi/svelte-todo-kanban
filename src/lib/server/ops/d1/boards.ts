@@ -6,7 +6,7 @@ import { and, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { boardRole, canEdit, canRead, isOwner, requireRole } from '$lib/server/access';
 import type { D1 } from '$lib/server/db';
 import { aliasBase, nextFree, prefixRange } from '$lib/server/db/rules';
-import { board_invitations, board_members, boards } from '$lib/server/db/schema';
+import { board_invitations, board_members, boards, lists } from '$lib/server/db/schema';
 import { OpError, type UserCtx } from '../op';
 import { invitedBoardIds, invitedSql } from './access';
 import { boardRows, githubRepo } from './boardRows';
@@ -70,14 +70,26 @@ export async function boardAlias(d1: D1, name: string) {
 	);
 }
 
-/** Insert statements for a board and its owner's member row, for one `d1.batch()`. */
+/** The lists every new board starts with; agents pick tasks from TODO (#274). */
+const DEFAULT_LISTS = ['Backlog', 'TODO', 'Blocked'];
+const AGENT_LIST = 'TODO';
+
+/** Insert statements for a board, its owner's member row and its default lists, for one `d1.batch()`. */
 export function insertBoard(
 	d1: D1,
 	board: { id: string; user_id: string; name: string; alias: string; sort_order?: number }
 ) {
+	const starter = DEFAULT_LISTS.map((name, i) => ({
+		id: crypto.randomUUID(),
+		board_id: board.id,
+		name,
+		sort_order: i + 1
+	}));
+	const agent_list_id = starter.find((l) => l.name === AGENT_LIST)?.id;
 	return [
-		d1.insert(boards).values(board),
-		d1.insert(board_members).values({ board_id: board.id, user_id: board.user_id, role: 'owner' })
+		d1.insert(boards).values({ ...board, settings: { enable_hour_tracking: false, agent_list_id } }),
+		d1.insert(board_members).values({ board_id: board.id, user_id: board.user_id, role: 'owner' }),
+		d1.insert(lists).values(starter)
 	] as const;
 }
 

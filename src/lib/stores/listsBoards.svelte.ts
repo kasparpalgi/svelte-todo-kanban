@@ -229,6 +229,8 @@ function createListsStore() {
 				sort_order: maxSortOrder + 1
 			});
 			boards = [...boards, newBoard];
+			// The server gave it Backlog, TODO and Blocked lists (#274): fetch them.
+			await loadLists();
 			return { success: true, message: 'Board created successfully', data: newBoard };
 		} catch (err) {
 			const message = err instanceof Error ? err.message : 'Error creating board';

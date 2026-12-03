@@ -89,6 +89,18 @@ describe('createBoard', () => {
 		expect(board.board_members).toMatchObject([{ user_id: 'me', role: 'owner' }]);
 	});
 
+	it('starts with Backlog, TODO and Blocked lists, TODO as the agent list (#274)', async () => {
+		const board = (await run('createBoard', { name: 'Fresh' })) as {
+			id: string;
+			settings: { agent_list_id: string };
+		};
+		const rows = sqlite
+			.prepare(`SELECT id, name FROM lists WHERE board_id = ? ORDER BY sort_order`)
+			.all(board.id) as { id: string; name: string }[];
+		expect(rows.map((r) => r.name)).toEqual(['Backlog', 'TODO', 'Blocked']);
+		expect(board.settings.agent_list_id).toBe(rows[1].id);
+	});
+
 	it('handles a name longer than the 50-byte LIKE cap', async () => {
 		const name = 'A very long board name that is well past fifty bytes in length';
 		const first = (await run('createBoard', { name })) as { alias: string };
