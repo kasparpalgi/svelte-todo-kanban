@@ -41,12 +41,18 @@
 
 	const totalCount = $derived(unreadCount + pendingInvitationCount);
 
+	// Once per user. Keying on `initialized`/`loading` re-ran this on every failure, so a
+	// failing getMyInvitations was retried in a tight loop (D1 read limit, 2026-12-03).
+	let invitationsFor: string | null = null;
 	$effect(() => {
-		if (!invitationsStore.initialized && !invitationsStore.loading) {
+		const id = user?.id;
+		if (!id || id === invitationsFor) return;
+		invitationsFor = id;
+		untrack(() =>
 			invitationsStore
 				.loadMyInvitations()
-				.catch((e) => console.error('[NotificationBell] loadMyInvitations error:', e));
-		}
+				.catch((e) => console.error('[NotificationBell] loadMyInvitations error:', e))
+		);
 	});
 
 	// Load notifications when bell is opened

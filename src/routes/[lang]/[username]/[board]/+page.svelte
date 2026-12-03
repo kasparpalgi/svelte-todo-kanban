@@ -1,6 +1,6 @@
 <!-- @file src/routes/[lang]/[username]/[board]/+page.svelte -->
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { browser } from '$app/environment';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -184,10 +184,14 @@
 	});
 
 	$effect(() => {
+		// untrack: loadMyInvitations reads the store's `loading`, which would re-run this
+		// effect after every attempt and loop on a failing call.
 		if (isNotMember) {
-			invitationsStore
-				.loadMyInvitations()
-				.catch((e) => console.error('[BoardPage] loadMyInvitations error:', e));
+			untrack(() =>
+				invitationsStore
+					.loadMyInvitations()
+					.catch((e) => console.error('[BoardPage] loadMyInvitations error:', e))
+			);
 		}
 	});
 

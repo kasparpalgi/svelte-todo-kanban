@@ -63,10 +63,10 @@
 	}
 
 	const menuItems = $derived([
-		{ label: $t('menu.shortener'), icon: Link2, path: '/shortener' },
-		{ label: $t('menu.splitwise'), icon: Wallet, path: splitwisePath() },
-		{ label: $t('menu.invoices'), icon: FileText, path: invoicesPath() },
-		{ label: $t('menu.settings'), icon: Settings, path: '/settings' }
+		{ id: 'shortener', label: $t('menu.shortener'), icon: Link2, path: '/shortener' },
+		{ id: 'splitwise', label: $t('menu.splitwise'), icon: Wallet, path: splitwisePath() },
+		{ id: 'invoices', label: $t('menu.invoices'), icon: FileText, path: invoicesPath() },
+		{ id: 'settings', label: $t('menu.settings'), icon: Settings, path: '/settings' }
 	]);
 </script>
 
@@ -116,7 +116,7 @@
 					<div class="pt-1 pb-2">
 						{@render userHeader()}
 					</div>
-					{#each menuItems as item (item.path)}
+					{#each menuItems as item (item.id)}
 						<DropdownMenuItem onclick={() => navigate(item.path)}>
 							<item.icon class="mr-2 h-4 w-4" />
 							<span>{item.label}</span>
@@ -144,7 +144,7 @@
 				<SheetContent side="right">
 					{@render userHeader()}
 					<nav class="mt-2 flex flex-col gap-1">
-						{#each menuItems as item (item.path)}
+						{#each menuItems as item (item.id)}
 							<button
 								type="button"
 								onclick={() => navigate(item.path)}
