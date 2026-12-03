@@ -24,3 +24,5 @@ schema.
    refused, leave that one edit to the owner and say so.
 4. Update the `src/lib/graphql/` line in `CLAUDE.md`'s architecture block.
 5. `npm run check`, `npm test`, local e2e, deploy, live e2e on `https://www.todzz.eu`.
+
+_GitHub issue #273 — end the commit subject with `(#273)`._
