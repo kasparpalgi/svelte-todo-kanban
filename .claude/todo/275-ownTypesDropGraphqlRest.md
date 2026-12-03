@@ -18,3 +18,5 @@ Follow-up from #273 (parent #235). Run **after** `273-opsRunOnlyD1.md` (#272).
 3. Delete `PUBLIC_API_ENV`, `PUBLIC_API_ENDPOINT`, `PUBLIC_API_ENDPOINT_DEV` from `.github/workflows/deploy-cloudflare.yml` (push needs a `workflow`-scope token; if refused, leave it to the owner and say so).
 4. Update the `src/lib/graphql/` line in `CLAUDE.md`'s architecture block.
 5. `npm run check`, `npm test`, local e2e, deploy, live e2e on `https://www.todzz.eu`.
+
+_GitHub issue #275 — end the commit subject with `(#275)`._
