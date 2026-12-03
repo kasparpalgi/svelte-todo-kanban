@@ -34,7 +34,11 @@ describe('toArchive', () => {
 });
 
 describe('commitTree', () => {
-	it('rebuilds on the new head when another commit won the race', async () => {
+	it.each([
+		'Update is not a fast forward',
+		// The head moved mid-update, e.g. a force push (klarity-claude-kit#40).
+		'Reference cannot be updated'
+	])('rebuilds on the new head when the ref update says "%s"', async (why) => {
 		const { githubRequest } = await import('$lib/server/github');
 		const { commitTree } = await import('../taskdir');
 		const gh = vi.mocked(githubRequest);
@@ -47,7 +51,7 @@ describe('commitTree', () => {
 			if (path.endsWith('/trees')) return { sha: 'nt' };
 			if (path.endsWith('/commits')) return { sha: `c${patches}` };
 			if (init?.method === 'PATCH' && patches++ === 0)
-				throw new Error('GitHub API error (422): {"message":"Update is not a fast forward"}');
+				throw new Error(`GitHub API error (422): {"message":"${why}"}`);
 			return {};
 		});
 

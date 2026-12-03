@@ -50,8 +50,9 @@ type TreeEntry = { path: string; mode: '100644'; type: 'blob' } & (
  * An entry with `sha: null` deletes its path; one with `content` writes it.
  *
  * Two cards moved seconds apart race for the branch: the loser's ref update is "not a
- * fast forward" (422). The tree names paths, not a snapshot, so rebuilding it on the new
- * head is safe — try again a few times before giving up.
+ * fast forward" (422), or "Reference cannot be updated" when the head moved mid-update, as
+ * a CI job's force push does (klarity-claude-kit#40). The tree names paths, not a snapshot,
+ * so rebuilding it on the new head is safe — try again a few times before giving up.
  */
 export async function commitTree(repo: string, token: string, message: string, tree: TreeEntry[]) {
 	const api = `/repos/${repo}/git`;
@@ -74,7 +75,8 @@ export async function commitTree(repo: string, token: string, message: string, t
 			});
 			return;
 		} catch (err) {
-			if (attempt >= 3 || !/not a fast.forward/i.test((err as Error).message)) throw err;
+			if (attempt >= 3 || !/not a fast.forward|cannot be updated/i.test((err as Error).message))
+				throw err;
 		}
 	}
 }
