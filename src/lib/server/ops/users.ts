@@ -2,8 +2,8 @@
 // The signed-in user's own row, and the people they share a board with (#230).
 // Other users are only ever id, name, username and image.
 import { z } from 'zod';
-import { GET_PEOPLE, GET_USERS, UPDATE_USER } from '$lib/graphql/documents';
-import { defineOp, OpError, type UserCtx } from './op';
+
+import { defineOp } from './op';
 
 type Settings = Record<string, unknown> & { tokens?: Record<string, unknown> };
 
@@ -39,26 +39,9 @@ export function redact<U extends { settings?: Settings | null }>(user: U): U {
 	return { ...user, settings: { ...user.settings, tokens: shown } };
 }
 
-async function me(ctx: UserCtx) {
-	const data = await ctx.db(GET_USERS, { where: { id: { _eq: ctx.userId } }, limit: 1 });
-	const user = data.users[0];
-	if (!user) throw new OpError(404, 'User not found');
-	return user;
-}
-
-async function save(ctx: UserCtx, set: Record<string, unknown>) {
-	const data = await ctx.db(UPDATE_USER, { where: { id: { _eq: ctx.userId } }, _set: set });
-	const user = data.update_users?.returning[0];
-	if (!user) throw new OpError(404, 'User not found');
-	return redact(user);
-}
-
 export const getMe = defineOp({
 	auth: 'user',
-	input: z.object({}),
-	async run(ctx) {
-		return redact(await me(ctx));
-	}
+	input: z.object({})
 });
 
 // Email is not here on purpose: changing it unverified would claim invitations and
@@ -80,31 +63,17 @@ const userSet = z
 
 export const updateMe = defineOp({
 	auth: 'user',
-	input: z.object({ set: userSet }),
-	async run(ctx, { set }) {
-		if (!set.settings) return save(ctx, set);
-		const stored = (await me(ctx)).settings as Settings | null;
-		return save(ctx, { ...set, settings: mergeSettings(stored, set.settings as Settings) });
-	}
+	input: z.object({ set: userSet })
 });
 
 /** Removes a server-managed connection (the browser can't write those tokens). */
 export const disconnectIntegration = defineOp({
 	auth: 'user',
-	input: z.object({ name: z.enum(['github', 'google_calendar']) }),
-	async run(ctx, { name }) {
-		const settings = ((await me(ctx)).settings ?? {}) as Settings;
-		const tokens = { ...settings.tokens };
-		delete tokens[name];
-		return save(ctx, { settings: { ...settings, tokens } });
-	}
+	input: z.object({ name: z.enum(['github', 'google_calendar']) })
 });
 
 /** Everyone the caller shares a board with (and the caller), public fields only. */
 export const getBoardPeople = defineOp({
 	auth: 'user',
-	input: z.object({}),
-	async run(ctx) {
-		return (await ctx.db(GET_PEOPLE, { userId: ctx.userId })).users;
-	}
+	input: z.object({})
 });

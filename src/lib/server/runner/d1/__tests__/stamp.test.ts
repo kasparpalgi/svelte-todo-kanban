@@ -21,7 +21,7 @@ beforeEach(() => {
 		INSERT INTO todos (id, user_id, list_id, title, alias) VALUES ('t1', 'me', 'l1', 'One', 'one');`);
 });
 
-const ctx = () => ({ userId: 'runner', db: async () => ({}) as never, d1: db });
+const ctx = () => ({ userId: 'runner', d1: db });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const run = (name: keyof typeof runnerD1, input: any) => (runnerD1[name] as any)(ctx(), input);
 const stamps = () =>

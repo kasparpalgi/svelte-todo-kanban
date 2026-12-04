@@ -3,9 +3,10 @@
 // /api/data/getLogs with the session cookie. Types come from the server registry.
 import type { z } from 'zod';
 import type { Ops, OpName } from '$lib/server/ops';
+import type { Results } from '$lib/server/ops/results';
 
 export type OpInput<K extends OpName> = z.input<Ops[K]['input']>;
-export type OpOutput<K extends OpName> = Awaited<ReturnType<Ops[K]['run']>>;
+export type OpOutput<K extends OpName> = Results[K];
 
 /** Same error request() throws when signed out, so callers drop the work the same way. */
 function authenticationError() {

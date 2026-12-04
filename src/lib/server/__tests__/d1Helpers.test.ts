@@ -34,7 +34,7 @@ let ctx: UserCtx;
 beforeEach(() => {
 	sendNotification.mockReset();
 	sqlite = migratedSqlite();
-	ctx = { userId: 'me', db: async () => ({}) as never, d1: d1(sqliteD1(sqlite)) };
+	ctx = { userId: 'me', d1: d1(sqliteD1(sqlite)) };
 	sqlite.exec(`
 		INSERT INTO users (id, username, email, locale, plan, settings) VALUES
 			('me', 'me', 'me@example.com', 'en', 'paid', '{"tokens":{"groq":{"encrypted":"g"}}}'),

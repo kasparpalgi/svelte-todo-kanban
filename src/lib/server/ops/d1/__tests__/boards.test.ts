@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 
 const run = (name: OpName, input: unknown, userId = 'me') =>
-	runOp(name, { userId, db: async () => ({}) as never, d1: db }, ops[name].input.parse(input));
+	runOp(name, { userId, d1: db }, ops[name].input.parse(input));
 
 async function status(promise: Promise<unknown>) {
 	try {
@@ -145,7 +145,7 @@ describe('updateBoard / deleteBoard', () => {
 
 it('every op has a D1 version; one without answers 501 instead of reading Hasura', async () => {
 	expect(Object.keys(ops).filter((name) => !(name in d1Loaders))).toEqual([]);
-	const ctx = { userId: 'me', db: async () => ({}) as never, d1: db };
+	const ctx = { userId: 'me', d1: db };
 	expect(await status(runOp('notAnOp' as OpName, ctx, {}))).toBe(501);
 });
 

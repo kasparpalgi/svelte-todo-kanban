@@ -1,62 +1,59 @@
 /** @file src/lib/server/__tests__/access.test.ts */
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import type { DatabaseSync } from 'node:sqlite';
+import { d1 } from '$lib/server/db';
+import { migratedSqlite, sqliteD1 } from '$lib/server/db/__tests__/sqliteD1';
 import { boardRole, canEdit, canRead } from '../access';
 import type { Ctx } from '../ops/op';
 
 const ME = 'me';
 
-type Board = { user_id: string; is_public: boolean; board_members: { role: string }[] };
+let sqlite: DatabaseSync;
+const ctxFor = (userId: string | null = ME): Ctx => ({ userId, d1: d1(sqliteD1(sqlite)) });
 
-function ctxWith(board: Board | null, userId: string | null = ME) {
-	const db = vi.fn<(doc: unknown, vars: unknown) => Promise<{ boards_by_pk: Board | null }>>(
-		async () => ({ boards_by_pk: board })
-	);
-	return { ctx: { userId, db } as unknown as Ctx, db };
-}
-
-const board = (over: Partial<Board> = {}): Board => ({
-	user_id: 'someone',
-	is_public: false,
-	board_members: [],
-	...over
+beforeEach(() => {
+	sqlite = migratedSqlite();
+	sqlite.exec(`
+		INSERT INTO users (id, username, email) VALUES ('me', 'me', 'me@example.com'), ('other', 'other', NULL);
+		INSERT INTO boards (id, user_id, name, alias, is_public) VALUES
+			('mine', 'me', 'Mine', 'mine', 0), ('mine-public', 'me', 'Mine public', 'mine-public', 1),
+			('owner-member', 'other', 'A', 'a', 0), ('editor', 'other', 'B', 'b', 0),
+			('viewer', 'other', 'C', 'c', 0), ('public', 'other', 'D', 'd', 1),
+			('public-editor', 'other', 'E', 'e', 1), ('private', 'other', 'F', 'f', 0);
+		INSERT INTO board_members (id, board_id, user_id, role) VALUES
+			('m1', 'owner-member', 'me', 'owner'), ('m2', 'editor', 'me', 'editor'),
+			('m3', 'viewer', 'me', 'viewer'), ('m4', 'public-editor', 'me', 'editor');`);
 });
 
 describe('boardRole', () => {
 	it.each([
-		['the owner', board({ user_id: ME }), 'owner'],
-		['an owner member', board({ board_members: [{ role: 'owner' }] }), 'owner'],
-		['an editor', board({ board_members: [{ role: 'editor' }] }), 'editor'],
-		['a viewer', board({ board_members: [{ role: 'viewer' }] }), 'viewer'],
-		['anyone, on a public board', board({ is_public: true }), 'public'],
-		[
-			'a member of a public board, by their role',
-			board({ is_public: true, board_members: [{ role: 'editor' }] }),
-			'editor'
-		],
-		['a stranger, on a private board', board(), null],
-		['anyone, for a board that does not exist', null, null]
-	])('%s', async (_, row, expected) => {
-		expect(await boardRole(ctxWith(row).ctx, 'b1')).toBe(expected);
+		['the owner', 'mine', 'owner'],
+		['an owner member', 'owner-member', 'owner'],
+		['an editor', 'editor', 'editor'],
+		['a viewer', 'viewer', 'viewer'],
+		['anyone, on a public board', 'public', 'public'],
+		['a member of a public board, by their role', 'public-editor', 'editor'],
+		['a stranger, on a private board', 'private', null],
+		['anyone, for a board that does not exist', 'nope', null]
+	])('%s', async (_, boardId, expected) => {
+		expect(await boardRole(ctxFor(), boardId)).toBe(expected);
 	});
 
 	it('gives a signed-out caller a public board only', async () => {
-		const { ctx, db } = ctxWith(board({ user_id: ME, is_public: true }), null);
-		expect(await boardRole(ctx, 'b1')).toBe('public');
-		expect(db.mock.calls[0][1]).toEqual({
-			boardId: 'b1',
-			userId: '00000000-0000-0000-0000-000000000000'
-		});
+		expect(await boardRole(ctxFor(null), 'mine-public')).toBe('public');
+		expect(await boardRole(ctxFor(null), 'mine')).toBeNull();
 	});
 
 	it('looks a board up once per request', async () => {
-		const { ctx, db } = ctxWith(board({ user_id: ME }));
-		await Promise.all([boardRole(ctx, 'b1'), boardRole(ctx, 'b1')]);
-		await boardRole(ctx, 'b2');
-		expect(db).toHaveBeenCalledTimes(2);
+		const ctx = ctxFor();
+		const prepare = vi.spyOn(sqlite, 'prepare');
+		await Promise.all([boardRole(ctx, 'mine'), boardRole(ctx, 'mine')]);
+		await boardRole(ctx, 'editor');
+		expect(prepare).toHaveBeenCalledTimes(2);
 
 		// A new request is a new ctx: no stale role carried over.
-		await boardRole({ ...ctx }, 'b1');
-		expect(db).toHaveBeenCalledTimes(3);
+		await boardRole({ ...ctx }, 'mine');
+		expect(prepare).toHaveBeenCalledTimes(3);
 	});
 });
 

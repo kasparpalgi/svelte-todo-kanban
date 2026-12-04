@@ -4,7 +4,7 @@
 // runs its D1 version from $lib/server/runner/d1 (#247).
 import { json } from '@sveltejs/kit';
 import { serverLog } from '$lib/server/log';
-import { OpError, type Op } from '$lib/server/ops/op';
+import { OpError, type Ctx, type Op } from '$lib/server/ops/op';
 import { opCtx } from '$lib/server/ops/run';
 import { isRunner, runnerOps, type RunnerOpName } from '$lib/server/runner';
 import type { RequestHandler } from './$types';
@@ -25,7 +25,10 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
 	try {
 		const ctx = opCtx(null, platform);
-		const run = (await import('$lib/server/runner/d1')).runnerD1[name] as Op['run'];
+		const run = (await import('$lib/server/runner/d1')).runnerD1[name] as (
+			ctx: Ctx,
+			input: unknown
+		) => Promise<unknown>;
 		return json({ data: await run(ctx, input.data) });
 	} catch (error) {
 		if (error instanceof OpError) return fail(error.status, error.message);

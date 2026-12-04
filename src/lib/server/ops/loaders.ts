@@ -1,6 +1,6 @@
 /** @file src/lib/server/ops/loaders.ts */
 // Each op's module loads only when that op is called, so a cold isolate evaluates one
-// op's imports (zod schemas, GraphQL documents) and not all ~75 of them (#247). The tests
+// op's imports (its zod schemas) and not all ~75 of them (#247). The tests
 // and the types use the eager registry in ./index; the Worker uses this.
 import type { Op } from './op';
 import type { OpName } from './index';

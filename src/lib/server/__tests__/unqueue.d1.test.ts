@@ -28,7 +28,7 @@ function board(machine: string | null) {
 			INSERT INTO todos (id, user_id, list_id, title, alias, task_file_path, github_issue_number)
 				VALUES ('${T1}', 'me', 'l1', 'T', 't', '.claude/todo/7-x-TODO.md', 7);`);
 	sqlite.prepare(`UPDATE todos SET agent_machine = ?`).run(machine);
-	const ctx = { userId: 'me', db: async () => ({}) as never, d1: d1(sqliteD1(sqlite)) };
+	const ctx = { userId: 'me', d1: d1(sqliteD1(sqlite)) };
 	const todo = {
 		id: T1,
 		task_file_path: '.claude/todo/7-x-TODO.md',

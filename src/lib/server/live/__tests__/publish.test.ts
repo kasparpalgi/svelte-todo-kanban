@@ -41,7 +41,6 @@ beforeEach(() => {
 
 const ctx = (userId: string | null = ME) => ({
 	userId,
-	db: async () => ({}) as never,
 	d1: db,
 	live
 });

@@ -192,7 +192,7 @@ echo 1 | npx wrangler secret put READ_ONLY       # read-only switch (#234); `sec
 
 1. Define the op (zod `input`, `auth: 'user' | 'public'`) with `defineOp` in `src/lib/server/ops/<area>.ts`
 2. Write what it does on D1 in `src/lib/server/ops/d1/<area>.ts`: check access with `requireRole`, write with `written()` (it publishes too), or `stamp()` plus `publishBoards(ctx, ids)`, so open tabs see the change
-3. Register it in `ops/index.ts`, `ops/loaders.ts` and `ops/d1/index.ts` (`npm run check` and `ops/d1/__tests__/boards.test.ts` catch a missing one)
+3. Type its answer in `ops/results.ts`, and register it in `ops/index.ts`, `ops/loaders.ts` and `ops/d1/index.ts` (`npm run check` and `ops/d1/__tests__/boards.test.ts` catch a missing one)
 4. Call it from a store with `call('opName', input)` from `$lib/api/call`
 5. Test it on a migrated SQLite (`migratedSqlite()` / `sqliteD1()` in `src/lib/server/db/__tests__/sqliteD1.ts`)
 

@@ -36,7 +36,7 @@ function seed(boards: Board[], locale = 'en'): Ctx {
 				.run(`${id}-inv-${user}`, id, owner, `${user}@example.com`);
 		}
 	}
-	return { userId: null, db: async () => ({}) as never, d1: d1(sqliteD1(sqlite)) };
+	return { userId: null, d1: d1(sqliteD1(sqlite)) };
 }
 
 describe('getTopBoardPath', () => {

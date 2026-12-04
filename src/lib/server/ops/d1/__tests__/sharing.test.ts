@@ -42,7 +42,7 @@ beforeEach(() => {
 });
 
 const run = (name: OpName, input: unknown, userId = 'me') =>
-	runOp(name, { userId, db: async () => ({}) as never, d1: db }, ops[name].input.parse(input));
+	runOp(name, { userId, d1: db }, ops[name].input.parse(input));
 
 async function status(promise: Promise<unknown>) {
 	try {
