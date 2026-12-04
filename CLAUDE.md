@@ -49,7 +49,7 @@ src/
 │   │   ├── ops/         # one defineOp per data op (input, auth); ops/d1 = what runs
 │   │   ├── db/schema/   # Drizzle schema of the D1 database
 │   │   └── access.ts    # board roles, checked in code by every op
-│   ├── graphql/         # FROZEN: old Hasura types still used by the stores; being removed
+│   ├── graphql/         # FROZEN: Hasura documents the server ops still import (#272 deletes them, #275 removes the dir)
 │   ├── locales/         # i18n: en.json, et.json
 │   └── schemas/         # Zod validation schemas
 drizzle/                 # D1 migrations (`drizzle-kit generate`)
