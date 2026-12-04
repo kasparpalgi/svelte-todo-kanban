@@ -1,9 +1,17 @@
 /** @file e2e/log-viewer.spec.ts */
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+/** Open the logs page and wait for its first getLogs: only then is it hydrated with its
+ * handlers live. Typing before that left the inputs filled and Reset dead (flaky "reset filters"). */
+async function gotoLogs(page: Page) {
+	const loaded = page.waitForResponse((r) => r.url().endsWith('/api/data/getLogs'));
+	await page.goto('/en/logs');
+	await loaded;
+}
 
 test.describe('Log Viewer', () => {
 	test('should display logs page and filters', async ({ page }) => {
-		await page.goto('/en/logs');
+		await gotoLogs(page);
 
 		// Check page title
 		await expect(page.getByRole('heading', { name: 'System Logs' })).toBeVisible();
@@ -22,7 +30,7 @@ test.describe('Log Viewer', () => {
 	});
 
 	test('should filter logs by level', async ({ page }) => {
-		await page.goto('/en/logs');
+		await gotoLogs(page);
 
 		// Wait for initial logs to load
 		await page.waitForTimeout(1000);
@@ -43,7 +51,7 @@ test.describe('Log Viewer', () => {
 	});
 
 	test('should search logs by message', async ({ page }) => {
-		await page.goto('/en/logs');
+		await gotoLogs(page);
 
 		// Wait for initial logs to load
 		await page.waitForTimeout(1000);
@@ -60,7 +68,7 @@ test.describe('Log Viewer', () => {
 	});
 
 	test('should reset filters', async ({ page }) => {
-		await page.goto('/en/logs');
+		await gotoLogs(page);
 
 		// Set some filters
 		await page.locator('#level').selectOption('error');
@@ -80,7 +88,7 @@ test.describe('Log Viewer', () => {
 	});
 
 	test('should navigate between pages', async ({ page }) => {
-		await page.goto('/en/logs');
+		await gotoLogs(page);
 
 		// Wait for logs to load
 		await page.waitForTimeout(1000);
@@ -102,7 +110,7 @@ test.describe('Log Viewer', () => {
 	});
 
 	test('should display log details', async ({ page }) => {
-		await page.goto('/en/logs');
+		await gotoLogs(page);
 
 		// Wait for logs to load
 		await page.waitForTimeout(1000);
@@ -128,7 +136,7 @@ test.describe('Log Viewer', () => {
 	});
 
 	test('should export logs', async ({ page }) => {
-		await page.goto('/en/logs');
+		await gotoLogs(page);
 
 		// Wait for logs to load
 		await page.waitForTimeout(1000);
@@ -166,7 +174,7 @@ test.describe('Log Viewer', () => {
 		// This test specifically verifies the fix for the premature redirect issue
 		// The page should wait for user data to load before checking authentication
 
-		await page.goto('/en/logs');
+		await gotoLogs(page);
 
 		// Should remain on logs page (not redirect to signin)
 		await page.waitForTimeout(1000); // Wait for potential redirect
@@ -181,7 +189,7 @@ test.describe('Log Viewer', () => {
 		// before making authentication decisions
 
 		// Navigate to logs page
-		await page.goto('/en/logs');
+		await gotoLogs(page);
 
 		// The page should load successfully without premature redirects
 		await expect(page.getByRole('heading', { name: 'System Logs' })).toBeVisible({ timeout: 3000 });

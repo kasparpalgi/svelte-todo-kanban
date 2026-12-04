@@ -154,7 +154,8 @@ function createListsStore() {
 				name: name.trim(),
 				sort_order: maxSortOrder + 1
 			});
-			lists = [...lists, newList];
+			// The live push (#278) can reload the lists before this call returns: add it once.
+			if (!lists.some((l) => l.id === newList.id)) lists = [...lists, newList];
 			return { success: true, message: 'List created successfully', data: newList };
 		} catch (err) {
 			const message = err instanceof Error ? err.message : 'Error creating list';
@@ -228,7 +229,7 @@ function createListsStore() {
 				name: name.trim(),
 				sort_order: maxSortOrder + 1
 			});
-			boards = [...boards, newBoard];
+			if (!boards.some((x) => x.id === newBoard.id)) boards = [...boards, newBoard];
 			// The server gave it Backlog, TODO and Blocked lists (#274): fetch them.
 			await loadLists();
 			return { success: true, message: 'Board created successfully', data: newBoard };
