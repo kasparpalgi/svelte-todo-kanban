@@ -5,6 +5,7 @@ import { eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { boardRole, canEdit, canRead, requireRole } from '$lib/server/access';
 import type { D1 } from '$lib/server/db';
 import { board_members, boards, lists } from '$lib/server/db/schema';
+import { publishBoards } from '$lib/server/live/publish';
 import { OpError } from '../op';
 import { githubJson } from './boardRows';
 import { inList } from './sql';
@@ -74,6 +75,7 @@ export const createList: D1Run<'createList'> = async (ctx, { boardId, name, sort
 		ctx.d1.insert(lists).values({ id, board_id: boardId, name, sort_order }),
 		stamp(ctx.d1, [boardId])
 	]);
+	publishBoards(ctx, [boardId]);
 	const [list] = await listRows(ctx.d1, eq(lists.id, id));
 	if (!list) throw new Error('created list not found');
 	return list;
@@ -88,6 +90,7 @@ export const updateList: D1Run<'updateList'> = async (ctx, { id, set }) => {
 	await (Object.keys(set).length
 		? ctx.d1.batch([ctx.d1.update(lists).set(set).where(eq(lists.id, id)), stamped])
 		: stamped);
+	publishBoards(ctx, [boardId, set.board_id]);
 	const [list] = await listRows(ctx.d1, eq(lists.id, id));
 	if (!list) throw new OpError(404, 'List not found');
 	return list;
@@ -100,5 +103,6 @@ export const deleteList: D1Run<'deleteList'> = async (ctx, { id }) => {
 		ctx.d1.delete(lists).where(eq(lists.id, id)),
 		stamp(ctx.d1, [boardId])
 	]);
+	publishBoards(ctx, [boardId]);
 	return { deleted: result.meta.changes > 0 };
 };

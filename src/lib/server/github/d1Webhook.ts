@@ -1,7 +1,7 @@
 /** @file src/lib/server/github/d1Webhook.ts */
 // The webhook's reads and writes on D1 (#263). Boards are found by `github_repo = ?`, cards
 // and comments by their indexed GitHub ids. Every write goes through `written()`, so the
-// card's board gets its `changed_at` stamp and the 30 s poll sees the change.
+// card's board gets its `changed_at` stamp and its open tabs hear of it (#278).
 import { and, asc, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import type { D1 } from '$lib/server/db';
@@ -15,6 +15,7 @@ import {
 	user_secrets
 } from '$lib/server/db/schema';
 import { RUNNER_STATUS } from '$lib/server/cardThread';
+import { userChannel } from '$lib/server/live/publish';
 import { written } from '$lib/server/ops/d1/cardAccess';
 import { iso } from '$lib/server/ops/d1/sql';
 import type { Ctx } from '$lib/server/ops/op';
@@ -188,6 +189,7 @@ export function d1Webhook(ctx: Ctx & { d1: D1 }): WebhookDb {
 			if (!writes.length && !log) return;
 			const logs = log ? [{ ...log, todo_id: card.id }] : [];
 			await written({ ...ctx, d1, userId: log?.by ?? '' }, writes, [card.boardId], { logs });
+			ctx.live?.(bells.map((bell) => userChannel(bell.user_id)));
 		}
 	};
 }

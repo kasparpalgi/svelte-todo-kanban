@@ -8,6 +8,7 @@ import type { D1Result } from '@cloudflare/workers-types';
 import { canEdit, primeRole, requireRole, roleFrom, type BoardRole } from '$lib/server/access';
 import type { D1 } from '$lib/server/db';
 import { activity_logs, lists, notifications, todos } from '$lib/server/db/schema';
+import { boardChannel, userChannel } from '$lib/server/live/publish';
 import type { Card } from '../cardAccess';
 import type { ActivityRow } from '../cardActivity';
 import { OpError, type UserCtx } from '../op';
@@ -116,7 +117,8 @@ type Effects = {
 
 /**
  * `writes`, then the boards' `changed_at` stamp (what the poll compares, #229), the activity
- * rows and the notifications (never to the caller), in one batch. Returns the writes' results.
+ * rows and the notifications (never to the caller), in one batch. Then tells the tabs on
+ * those boards and bells (#278). Returns the writes' results.
  */
 export async function written(
 	ctx: Ctx,
@@ -153,7 +155,12 @@ export async function written(
 		}));
 	if (sent.length) items.push(...inChunks(sent, (c) => d1.insert(notifications).values(c)));
 	const [first, ...rest] = items;
-	return (await d1.batch([first, ...rest])) as D1Result[];
+	const results = (await d1.batch([first, ...rest])) as D1Result[];
+	ctx.live?.([
+		...boardIds.filter((id): id is string => !!id).map(boardChannel),
+		...sent.map((n) => userChannel(n.user_id))
+	]);
+	return results;
 }
 
 /** Rows changed by a batch item `written` returned: did the delete find its row? */

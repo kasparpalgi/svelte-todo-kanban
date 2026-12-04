@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { canEdit, requireRole } from '$lib/server/access';
 import type { D1 } from '$lib/server/db';
 import { labels } from '$lib/server/db/schema';
+import { publishBoards } from '$lib/server/live/publish';
 import { OpError } from '../op';
 import { stamp } from './lists';
 import type { D1Run } from './types';
@@ -27,6 +28,7 @@ export const createLabel: D1Run<'createLabel'> = async (ctx, { boardId, name, co
 		ctx.d1.insert(labels).values({ id, board_id: boardId, name, color }),
 		stamp(ctx.d1, [boardId])
 	]);
+	publishBoards(ctx, [boardId]);
 	const label = await labelRow(ctx.d1, id);
 	if (!label) throw new Error('created label not found');
 	return label;
@@ -40,6 +42,7 @@ export const updateLabel: D1Run<'updateLabel'> = async (ctx, { id, set }) => {
 	await (Object.keys(set).length
 		? ctx.d1.batch([ctx.d1.update(labels).set(set).where(eq(labels.id, id)), stamped])
 		: stamped);
+	publishBoards(ctx, [boardId]);
 	const label = await labelRow(ctx.d1, id);
 	if (!label) throw new OpError(404, 'Label not found');
 	return label;
@@ -52,5 +55,6 @@ export const deleteLabel: D1Run<'deleteLabel'> = async (ctx, { id }) => {
 		ctx.d1.delete(labels).where(eq(labels.id, id)),
 		stamp(ctx.d1, [boardId])
 	]);
+	publishBoards(ctx, [boardId]);
 	return { deleted: result.meta.changes > 0 };
 };

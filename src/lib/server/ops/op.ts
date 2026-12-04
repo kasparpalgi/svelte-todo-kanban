@@ -4,12 +4,14 @@
 import type { z } from 'zod';
 import type { TypedDocumentString } from '$lib/graphql/generated/graphql';
 import type { D1 } from '$lib/server/db';
+import type { Live } from '$lib/server/live/publish';
 
 /** The removed Hasura client (#235). The old `run` bodies still call it, only so their
  * return types keep typing the D1 versions until they go too; calling it throws. */
 export type Db = <R, V>(query: TypedDocumentString<R, V>, variables?: V) => Promise<R>;
 
-export type Ctx = { userId: string | null; db: Db; d1: D1 };
+/** `live` tells open tabs about a write (#278); absent where there is no HUB binding. */
+export type Ctx = { userId: string | null; db: Db; d1: D1; live?: Live };
 export type UserCtx = Ctx & { userId: string };
 
 type Auth = 'user' | 'public';

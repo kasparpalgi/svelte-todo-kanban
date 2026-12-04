@@ -2,6 +2,7 @@
 // An admin news post: the `news` row, a bell notification for every user, and the push
 // subscriptions to send it to (#258).
 import { news, notifications, push_subscriptions, users } from '$lib/server/db/schema';
+import { ALL } from '$lib/server/live/publish';
 import { inChunks } from '$lib/server/ops/d1/sql';
 import type { UserCtx } from '$lib/server/ops/op';
 import type { PushSubscriptionRow } from '$lib/server/push';
@@ -30,6 +31,7 @@ export async function postNews(ctx: UserCtx, post: Post): Promise<Posted> {
 		d1.insert(news).values({ id: newsId, ...post, created_by: ctx.userId }),
 		...(rows.length ? inChunks(rows, (c) => d1.insert(notifications).values(c)) : [])
 	]);
+	ctx.live?.([ALL]);
 	const subscriptions = await d1.select().from(push_subscriptions);
 	return { newsId, recipients: rows.length, subscriptions };
 }

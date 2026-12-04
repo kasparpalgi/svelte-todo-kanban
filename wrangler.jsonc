@@ -22,6 +22,11 @@
 	// D1 (#232): all the app's data since the cut-over (#234, #235). Migrations come from
 	// `drizzle-kit generate` (schema in src/lib/server/db/schema). `vite dev` and `vite preview`
 	// use a local copy in .wrangler/state (`npm run db:local` fills it from staging).
+	// Hub (#278): the Durable Object that pushes board and bell changes to open tabs over
+	// WebSockets. Workers Free allows SQLite-backed classes only. The class is exported from
+	// _worker.js by scripts/worker-exports.mjs, after `vite build`.
+	"durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
 	"d1_databases": [
 		{
 			"binding": "DB",
@@ -38,6 +43,9 @@
 			"routes": [],
 			// vars are not inherited by an env
 			"vars": { "PUBLIC_VAPID_PUBLIC_KEY": "BOrSV4xMQFX0LS_G5MWXGzX_3qmVcigMKk6TRgvOA5Th1nvlKLtr4Fn3uQc00Mz6nlINmMcYZZajp58Wax-SpUI" },
+			// Not inherited from the top level, like every binding.
+			"durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+			"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
 			"d1_databases": [
 				{
 					"binding": "DB",

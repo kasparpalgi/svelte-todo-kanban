@@ -10,7 +10,7 @@ import {
 } from '$lib/server/db/schema';
 import { OpError } from '$lib/server/ops/op';
 import { inChunks, iso } from '$lib/server/ops/d1/sql';
-import { stampCard } from './cards';
+import { stampCard, tell } from './cards';
 import type { RunnerD1Run } from './types';
 
 /** An upsert's `set`: each column takes the row that conflicted, as Hasura's `update_columns`. */
@@ -32,25 +32,28 @@ export const comments: RunnerD1Run<'comments'> = async ({ d1 }, { todoId, userId
 		.orderBy(desc(c.created_at));
 };
 
-export const createComment: RunnerD1Run<'createComment'> = async ({ d1 }, input) => {
+export const createComment: RunnerD1Run<'createComment'> = async (ctx, input) => {
+	const { d1 } = ctx;
 	const id = crypto.randomUUID();
-	await d1.batch([
+	const [, stamped] = await d1.batch([
 		d1
 			.insert(commentTable)
 			.values({ id, todo_id: input.todoId, user_id: input.userId, content: input.content }),
 		stampCard(d1, input.todoId)
 	]);
+	tell(ctx, stamped);
 	return { id };
 };
 
-export const updateComment: RunnerD1Run<'updateComment'> = async ({ d1 }, { id, content }) => {
+export const updateComment: RunnerD1Run<'updateComment'> = async (ctx, { id, content }) => {
+	const { d1 } = ctx;
 	const [row] = await d1
 		.update(commentTable)
 		.set({ content, updated_at: new Date().toISOString() })
 		.where(eq(commentTable.id, id))
 		.returning({ id: commentTable.id, todo_id: commentTable.todo_id });
 	if (!row) throw new OpError(404, 'Comment not found');
-	await stampCard(d1, row.todo_id);
+	tell(ctx, await stampCard(d1, row.todo_id));
 	return { id: row.id };
 };
 

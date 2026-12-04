@@ -1,7 +1,8 @@
 /** @file src/lib/api/__tests__/poll.svelte.test.ts */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { call } from '../call';
-import { POLL_MS, watchPoll } from '../poll';
+import { POLL_MS, SAFETY_POLL_MS, watchPoll } from '../poll';
+import { FakeSocket } from './fakeSocket';
 
 vi.mock('../call', () => ({ call: vi.fn() }));
 vi.mock('$app/environment', () => ({ browser: true, dev: true, building: false, version: '1' }));
@@ -16,11 +17,15 @@ describe('watchPoll', () => {
 		vi.useFakeTimers();
 		vi.mocked(call).mockReset();
 		vi.mocked(call).mockResolvedValue({ board: 'fp', unread: 2 });
+		vi.stubGlobal('WebSocket', FakeSocket);
+		FakeSocket.all = [];
+		FakeSocket.pong = true;
 		setHidden(false);
 	});
 
 	afterEach(() => {
 		stops.splice(0).forEach((stop) => stop());
+		vi.unstubAllGlobals();
 		vi.useRealTimers();
 	});
 
@@ -54,5 +59,46 @@ describe('watchPoll', () => {
 		stop();
 		await vi.advanceTimersByTimeAsync(POLL_MS * 2);
 		expect(call).not.toHaveBeenCalled();
+	});
+
+	it('with the live socket up, polls on a push and only every 5 min otherwise', async () => {
+		stops.push(watchPoll({ boardId: () => 'b1', onResult: vi.fn() }));
+		await vi.advanceTimersByTimeAsync(0);
+		const socket = FakeSocket.last();
+		expect(socket.url).toMatch(/\/api\/live\?board=b1$/);
+		socket.accept();
+
+		await vi.advanceTimersByTimeAsync(POLL_MS * 2);
+		expect(call).not.toHaveBeenCalled();
+		socket.push('board:b1');
+		await vi.advanceTimersByTimeAsync(0);
+		expect(call).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(SAFETY_POLL_MS);
+		expect(call).toHaveBeenCalledTimes(2);
+	});
+
+	it('falls back to the 30 s poll while the socket is down', async () => {
+		stops.push(watchPoll({ onResult: vi.fn() }));
+		await vi.advanceTimersByTimeAsync(0);
+		FakeSocket.last().accept();
+		FakeSocket.last().drop();
+		await vi.advanceTimersByTimeAsync(POLL_MS);
+		expect(call).toHaveBeenCalledTimes(1);
+	});
+
+	it('a push during a poll in flight polls once more after it', async () => {
+		let answer: (v: unknown) => void = () => {};
+		vi.mocked(call).mockImplementationOnce(() => new Promise((r) => (answer = r as (v: unknown) => void)));
+		stops.push(watchPoll({ onResult: vi.fn() }));
+		await vi.advanceTimersByTimeAsync(0);
+		const socket = FakeSocket.last();
+		socket.accept();
+		socket.push('user:me');
+		socket.push('user:me');
+		socket.push('user:me');
+		expect(call).toHaveBeenCalledTimes(1);
+		answer({ board: null, unread: 1 });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(call).toHaveBeenCalledTimes(2);
 	});
 });

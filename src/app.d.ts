@@ -1,6 +1,10 @@
 /** @file src/app.d.ts */
 import type { DefaultSession } from '@auth/core/types';
-import type { D1Database } from '@cloudflare/workers-types';
+import type {
+	D1Database,
+	DurableObjectNamespace,
+	ExecutionContext
+} from '@cloudflare/workers-types';
 // See https://svelte.dev/docs/kit/types#app.d.ts
 
 declare global {
@@ -10,7 +14,11 @@ declare global {
 		/** On Cloudflare Workers; `vite dev` and `vite preview` emulate it with a local D1. */
 		interface Platform {
 			// D1 (#232): `todzz`, or `todzz-staging` with `--env staging`. All data lives here (#235).
-			env: { DB: D1Database };
+			// HUB (#278): the Durable Object that pushes board and bell changes to open tabs.
+			// `vite dev` and `vite preview` cannot run the class: tabs fall back to the 30 s poll.
+			env: { DB: D1Database; HUB?: DurableObjectNamespace };
+			// As adapter-cloudflare's ambient.d.ts declares it, which nothing here loads.
+			ctx: ExecutionContext;
 		}
 		interface Locals {
 			auth: () => Promise<Session | null>;

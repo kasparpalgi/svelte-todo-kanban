@@ -57,6 +57,8 @@ drizzle/                 # D1 migrations (`drizzle-kit generate`)
 
 **Data flow**: Component → Store method → `call('op', input)` → `POST /api/data/<op>` → the op's D1 version (`src/lib/server/ops/d1`) → D1 → reactive `$state` update → re-render
 
+**Other tabs** (#278): after its batch a write publishes the boards and bells it touched (`ctx.live`, `src/lib/server/live/publish.ts`) to the `Hub` Durable Object; every open tab holds one WebSocket there (`GET /api/live`, `src/lib/api/live.svelte.ts`) and polls when it hears its channel. The poll (`src/lib/api/poll.ts`) is the safety net: 5 min with the socket up, 30 s without. `Hub` is exported from `_worker.js` by `scripts/worker-exports.mjs` after `vite build`; under `vite dev` there is no Hub, only the poll. A new write path that stamps `boards.changed_at` must publish too.
+
 **URLs**: `/[lang]/[username]/[boardAlias]/[todoAlias]` — aliases picked by the ops (`src/lib/server/db/rules.ts`: lowercase-hyphenated, globally unique for boards, user-scoped for todos)
 
 ---
@@ -189,7 +191,7 @@ echo 1 | npx wrangler secret put READ_ONLY       # read-only switch (#234); `sec
 ## Data Op Workflow
 
 1. Define the op (zod `input`, `auth: 'user' | 'public'`) with `defineOp` in `src/lib/server/ops/<area>.ts`
-2. Write what it does on D1 in `src/lib/server/ops/d1/<area>.ts`: check access with `requireRole`, write with `written()`/`stamp()` so the 30 s poll sees the change
+2. Write what it does on D1 in `src/lib/server/ops/d1/<area>.ts`: check access with `requireRole`, write with `written()` (it publishes too), or `stamp()` plus `publishBoards(ctx, ids)`, so open tabs see the change
 3. Register it in `ops/index.ts`, `ops/loaders.ts` and `ops/d1/index.ts` (`npm run check` and `ops/d1/__tests__/boards.test.ts` catch a missing one)
 4. Call it from a store with `call('opName', input)` from `$lib/api/call`
 5. Test it on a migrated SQLite (`migratedSqlite()` / `sqliteD1()` in `src/lib/server/db/__tests__/sqliteD1.ts`)

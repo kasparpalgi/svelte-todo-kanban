@@ -1,6 +1,7 @@
 /** @file src/lib/server/ops/run.ts */
 // Runs an op's D1 version (#233). Hasura is gone (#235): `db` only throws.
 import { d1 } from '$lib/server/db';
+import { livePublisher } from '$lib/server/live/publish';
 import { d1Loaders } from './d1';
 import type { OpName, Ops } from './index';
 import { OpError, type Ctx, type Db, type UserCtx } from './op';
@@ -14,7 +15,7 @@ export function opCtx(userId: string | null, platform: App.Platform | undefined)
 export function opCtx(userId: string | null, platform: App.Platform | undefined): Ctx {
 	const binding = platform?.env?.DB;
 	if (!binding) throw new Error('The D1 binding DB is missing');
-	return { userId, db: hasuraGone, d1: d1(binding) };
+	return { userId, db: hasuraGone, d1: d1(binding), live: livePublisher(platform) };
 }
 
 /** The op's D1 run. Input must already be parsed by `op.input`. */
