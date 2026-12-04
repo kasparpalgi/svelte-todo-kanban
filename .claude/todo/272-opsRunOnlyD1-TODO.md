@@ -29,3 +29,5 @@ Split by area across two runs if it doesn't fit one session. `274-ownTypesDropGr
 comes after this one.
 
 _GitHub issue #272 — end the commit subject with `(#272)`._
+
+_From Kanban card `19712e77-2b0c-497c-8827-e118d13527fd`, moved to the agent list._
