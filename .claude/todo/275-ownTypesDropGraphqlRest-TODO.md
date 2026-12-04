@@ -20,3 +20,5 @@ Follow-up from #273 (parent #235). Run **after** `273-opsRunOnlyD1.md` (#272).
 5. `npm run check`, `npm test`, local e2e, deploy, live e2e on `https://www.todzz.eu`.
 
 _GitHub issue #275 — end the commit subject with `(#275)`._
+
+_From Kanban card `50ff3665-7706-41fd-be97-83e0f4c3cbb0`, moved to the agent list._
