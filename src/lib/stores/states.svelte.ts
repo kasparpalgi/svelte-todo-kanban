@@ -8,6 +8,14 @@ export let actionState = $state({
 	showFilters: false,
 	focusFilterSearch: false,
 	showBoardSwitcher: false,
+	/** When a card drag began, until its drop's writes are done; 0 when none. Background
+	 * refreshes wait meanwhile: a live push (#278) re-rendering the cards broke the drag. */
+	draggingSince: 0,
+
+	/** A drag is on. Stale after a minute, so a lost drag-end never stops the refreshes. */
+	isDragging() {
+		return this.draggingSince > 0 && Date.now() - this.draggingSince < 60_000;
+	},
 
 	tBoard() {
 		const translate = get(t) as TranslationFunction;

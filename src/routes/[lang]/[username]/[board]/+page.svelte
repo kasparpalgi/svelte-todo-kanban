@@ -141,6 +141,8 @@
 	// of the board, and only a changed one refetches cards, lists and boards (#227).
 	async function refreshBoardInBackground({ boardId, board }: PollResult) {
 		if (!board || !boardId || boardId !== listsStore.selectedBoard?.id) return;
+		// Not mid-drag: the drag's end polls again (TodoKanban).
+		if (actionState.isDragging()) return;
 		if (await todosStore.refreshBoardTodosIfChanged(boardId, board)) {
 			await Promise.all([listsStore.loadLists(), listsStore.loadBoards()]);
 		}

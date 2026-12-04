@@ -6,6 +6,7 @@
 	import { todoFilteringStore } from '$lib/stores/todoFiltering.svelte';
 	import { listsStore } from '$lib/stores/listsBoards.svelte';
 	import { actionState } from '$lib/stores/states.svelte';
+	import { pollNow } from '$lib/api/poll';
 	import { userStore } from '$lib/stores/user.svelte';
 	import { displayMessage } from '$lib/stores/errorSuccess.svelte';
 	import {
@@ -142,6 +143,7 @@
 	let dragStartTime = $state(0);
 
 	function handleDragStart(todo: TodoFields) {
+		actionState.draggingSince = Date.now();
 		draggedTodo = todo;
 		dropTarget = null;
 		dragStartTime = Date.now();
@@ -197,6 +199,16 @@
 	}
 
 	async function handleDragEnd() {
+		try {
+			await finishDrag();
+		} finally {
+			actionState.draggingSince = 0;
+			// Fetch what the board held back during the drag.
+			void pollNow();
+		}
+	}
+
+	async function finishDrag() {
 		stopAutoScroll();
 		dragStartTime = 0;
 		const hadDraggedTodo = !!draggedTodo;

@@ -6,14 +6,18 @@ import type { ListBoardStoreResult } from '$lib/types/listBoard';
 import { displayMessage } from './errorSuccess.svelte';
 import { userStore } from './user.svelte';
 
-export function canEditBoard(
-	board: BoardFields | null,
-	userId: string | undefined
-): boolean {
+export function canEditBoard(board: BoardFields | null, userId: string | undefined): boolean {
 	if (!board || !userId) return false;
 	if (board.user?.id === userId) return true;
 	const role = board.board_members?.find((m) => m.user_id === userId)?.role;
 	return role === 'owner' || role === 'editor';
+}
+
+/** `rows` with `row` appended unless a row with its id is there: a live push (#278) can
+ * reload lists and boards before a create's call returns, and a second copy of an id
+ * crashes the keyed `{#each}` (each_key_duplicate). */
+function addOnce<T extends { id: string }>(rows: T[], row: T): T[] {
+	return rows.some((r) => r.id === row.id) ? rows : [...rows, row];
 }
 
 function createListsStore() {
@@ -154,8 +158,7 @@ function createListsStore() {
 				name: name.trim(),
 				sort_order: maxSortOrder + 1
 			});
-			// The live push (#278) can reload the lists before this call returns: add it once.
-			if (!lists.some((l) => l.id === newList.id)) lists = [...lists, newList];
+			lists = addOnce(lists, newList);
 			return { success: true, message: 'List created successfully', data: newList };
 		} catch (err) {
 			const message = err instanceof Error ? err.message : 'Error creating list';
@@ -229,7 +232,7 @@ function createListsStore() {
 				name: name.trim(),
 				sort_order: maxSortOrder + 1
 			});
-			if (!boards.some((x) => x.id === newBoard.id)) boards = [...boards, newBoard];
+			boards = addOnce(boards, newBoard);
 			// The server gave it Backlog, TODO and Blocked lists (#274): fetch them.
 			await loadLists();
 			return { success: true, message: 'Board created successfully', data: newBoard };
@@ -336,7 +339,7 @@ function createListsStore() {
 
 		boards = boards.filter((b) => b.id !== id);
 		const archivedBoard = { ...board, archived_at: new Date().toISOString() };
-		archivedBoards = [...archivedBoards, archivedBoard];
+		archivedBoards = addOnce(archivedBoards, archivedBoard);
 		if (selectedBoard?.id === id) selectedBoard = null;
 
 		try {
@@ -347,7 +350,7 @@ function createListsStore() {
 			archivedBoards = archivedBoards.map((b) => (b.id === id ? updatedBoard : b));
 			return { success: true, message: 'Board archived successfully', data: updatedBoard };
 		} catch (err) {
-			boards = [...boards, board];
+			boards = addOnce(boards, board);
 			archivedBoards = archivedBoards.filter((b) => b.id !== id);
 			const message = err instanceof Error ? err.message : 'Error archiving board';
 			console.error('Archive board error:', err);
@@ -364,7 +367,7 @@ function createListsStore() {
 
 		archivedBoards = archivedBoards.filter((b) => b.id !== id);
 		const restoredBoard = { ...board, archived_at: null };
-		boards = [...boards, restoredBoard];
+		boards = addOnce(boards, restoredBoard);
 
 		try {
 			const updatedBoard = await call('updateBoard', { id, set: { archived_at: null } });
@@ -372,7 +375,7 @@ function createListsStore() {
 			return { success: true, message: 'Board restored successfully', data: updatedBoard };
 		} catch (err) {
 			boards = boards.filter((b) => b.id !== id);
-			archivedBoards = [...archivedBoards, board];
+			archivedBoards = addOnce(archivedBoards, board);
 			const message = err instanceof Error ? err.message : 'Error restoring board';
 			console.error('Restore board error:', err);
 			return { success: false, message };
