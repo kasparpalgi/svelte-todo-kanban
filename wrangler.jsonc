@@ -11,6 +11,9 @@
 		"directory": ".svelte-kit/cloudflare"
 	},
 	"observability": { "enabled": true },
+	// Read at runtime by $env/dynamic/public (push subscribe, #276). Public by design; the
+	// private half is the VAPID_PRIVATE_KEY secret. Not in a deploy-time env: that never reached the Worker.
+	"vars": { "PUBLIC_VAPID_PUBLIC_KEY": "BOrSV4xMQFX0LS_G5MWXGzX_3qmVcigMKk6TRgvOA5Th1nvlKLtr4Fn3uQc00Mz6nlINmMcYZZajp58Wax-SpUI" },
 	// Production domains (#254). The apex 307s to www in a zone Redirect Rule, before the Worker.
 	"routes": [
 		{ "pattern": "www.todzz.eu", "custom_domain": true },
@@ -33,6 +36,8 @@
 			// Never inherit the production domains: a staging deploy would move them to this
 			// Worker (it did for ~1 min on 2026-11-17, #256). Staging is on workers.dev.
 			"routes": [],
+			// vars are not inherited by an env
+			"vars": { "PUBLIC_VAPID_PUBLIC_KEY": "BOrSV4xMQFX0LS_G5MWXGzX_3qmVcigMKk6TRgvOA5Th1nvlKLtr4Fn3uQc00Mz6nlINmMcYZZajp58Wax-SpUI" },
 			"d1_databases": [
 				{
 					"binding": "DB",

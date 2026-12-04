@@ -677,20 +677,17 @@
       "title": "Řeč na text",
       "description": "Vyberte poskytovatele pro přepis hlasového vstupu",
       "provider": "Poskytovatel přepisu",
+      "provider_local": "Whisper v tomto zařízení (zdarma, soukromě)",
       "provider_browser": "Vestavěný prohlížeč (zdarma, bez API klíče)",
       "provider_groq": "Groq (rychlý, vyžaduje API klíč)",
-      "provider_whisper": "OpenAI Whisper (přesný, používá serverový klíč)",
       "browser_description": "Používá vestavěné rozpoznávání řeči zařízení. Zdarma a funguje offline na podporovaných platformách.",
       "groq_description": "Používá Groq Whisper API. Velmi rychlý přepis. Vyžaduje vlastní Groq API klíč.",
-      "whisper_description": "Používá model OpenAI Whisper přes server. Přepis s vysokou přesností.",
       "groq_api_key": "Groq API klíč",
       "groq_api_key_hint": "Získejte API klíč na console.groq.com",
       "save": "Uložit nastavení řeči",
       "saved": "Nastavení řeči uloženo",
       "save_failed": "Uložení nastavení řeči se nezdařilo",
-      "assistant": "Hlasový asistent",
-      "assistant_description": "Poslouchat budicí slovo, kdykoli je aplikace otevřená (Chrome / Edge / Safari).",
-      "wake_word": "Budicí slovo"
+      "local_description": "Spouští bezplatný model Whisper od OpenAI ve vašem prohlížeči. Model se stáhne jednou (asi 80 MB pro angličtinu, 250 MB pro estonštinu nebo češtinu) a uloží se; váš hlas zařízení neopustí."
     },
     "push": {
       "title": "Push notifikace",
@@ -880,15 +877,6 @@
     "clients_tab": "Klienti",
     "companies_tab": "Moje společnosti"
   },
-  "voice_assistant": {
-    "toggle": "Hlasový asistent zapnout / vypnout",
-    "listening": "Poslouchám — řekněte \"{{wakeWord}}\"",
-    "paused": "Hlasový asistent je pozastaven",
-    "blocked": "Mikrofon je zablokován — povolte ho v prohlížeči",
-    "reply_wake": "Ano? Zeptejte se \"co umíš?\"",
-    "reply_help": "Zatím umím říct, co umím. Brzy: co je dnes nejnaléhavější, rychlé výhry napříč nástěnkami, návrhy na úklid a na čem pracovat dál.",
-    "reply_unknown": "To zatím neumím. Řekněte \"{{wakeWord}}, co umíš?\""
-  },
   "backlog": {
     "title": "Backlog všech projektů",
     "short": "Backlog",
@@ -896,5 +884,8 @@
     "loading": "Načítám karty...",
     "empty": "Na žádné z tvých desek nejsou otevřené karty.",
     "boards_failed": "Karty z {{count}} desek se nepodařilo načíst."
+  },
+  "voice_input": {
+    "downloading_model": "Stahování řečového modelu (jen poprvé)"
   }
 }

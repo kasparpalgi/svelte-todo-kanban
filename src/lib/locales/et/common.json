@@ -757,20 +757,17 @@
       "title": "Kõne tekstiks",
       "description": "Vali pakkuja häälsisestuse transkriptsiooniks",
       "provider": "Transkriptsiooni pakkuja",
+      "provider_local": "Whisper selles seadmes (tasuta, privaatne)",
       "provider_browser": "Brauseri sisseehitatud (tasuta, API võtit pole vaja)",
       "provider_groq": "Groq (kiire, nõuab API võtit)",
-      "provider_whisper": "OpenAI Whisper (täpne, kasutab serveri võtit)",
       "browser_description": "Kasutab seadme sisseehitatud kõnetuvastust. Tasuta ja töötab toetatud platvormidel võrguühenduseta.",
       "groq_description": "Kasutab Groq Whisper API-t. Väga kiire transkriptsioon. Nõuab oma Groq API võtit.",
-      "whisper_description": "Kasutab OpenAI Whisper mudelit serveri kaudu. Kõrge täpsusega transkriptsioon.",
       "groq_api_key": "Groq API võti",
       "groq_api_key_hint": "Hangi API võti aadressilt console.groq.com",
       "save": "Salvesta kõneseaded",
       "saved": "Kõneseaded salvestatud",
       "save_failed": "Kõneseadete salvestamine ebaõnnestus",
-      "assistant": "Hääleassistent",
-      "assistant_description": "Kuula äratussõna alati, kui rakendus on avatud (Chrome / Edge / Safari).",
-      "wake_word": "Äratussõna"
+      "local_description": "Käitab OpenAI tasuta Whisper mudelit sinu brauseris. Mudel laaditakse alla üks kord (inglise keele jaoks umbes 80 MB, eesti või tšehhi keele jaoks 250 MB) ja jäetakse meelde; sinu hääl ei lahku seadmest."
     },
     "push": {
       "title": "Push-teavitused",
@@ -1032,15 +1029,6 @@
     "clients_tab": "Kliendid",
     "companies_tab": "Minu ettevõtted"
   },
-  "voice_assistant": {
-    "toggle": "Hääleassistent sees / väljas",
-    "listening": "Kuulan — ütle \"{{wakeWord}}\"",
-    "paused": "Hääleassistent on peatatud",
-    "blocked": "Mikrofon on blokeeritud — luba see brauseris, et hääleassistenti kasutada",
-    "reply_wake": "Jah? Küsi minult \"mida sa oskad?\"",
-    "reply_help": "Praegu oskan öelda, mida ma oskan. Peagi: mis on täna kõige kiireloomulisem, kiired võidud kõigil tahvlitel, koristussoovitused ja millega edasi minna.",
-    "reply_unknown": "Seda ma veel ei oska. Ütle \"{{wakeWord}}, mida sa oskad?\""
-  },
   "backlog": {
     "title": "Kõigi projektide backlog",
     "short": "Backlog",
@@ -1048,5 +1036,8 @@
     "loading": "Laen ülesandeid...",
     "empty": "Üheski sinu projektis pole avatud ülesandeid.",
     "boards_failed": "{{count}} projekti ülesandeid ei õnnestunud laadida."
+  },
+  "voice_input": {
+    "downloading_model": "Kõnemudeli allalaadimine (ainult esimesel korral)"
   }
 }

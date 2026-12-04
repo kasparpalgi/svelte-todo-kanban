@@ -757,20 +757,17 @@
       "title": "Speech-to-Text",
       "description": "Choose the provider for voice input transcription",
       "provider": "Transcription Provider",
+      "provider_local": "Whisper on this device (free, private)",
       "provider_browser": "Browser built-in (free, no API key)",
       "provider_groq": "Groq (fast, requires API key)",
-      "provider_whisper": "OpenAI Whisper (accurate, uses server key)",
       "browser_description": "Uses the device's built-in speech recognition. Free and works offline on supported platforms.",
       "groq_description": "Uses Groq's Whisper API. Very fast transcription. Requires your own Groq API key.",
-      "whisper_description": "Uses OpenAI's Whisper model via the server. High accuracy transcription.",
       "groq_api_key": "Groq API Key",
       "groq_api_key_hint": "Get your API key from console.groq.com",
       "save": "Save Speech Settings",
       "saved": "Speech settings saved",
       "save_failed": "Failed to save speech settings",
-      "assistant": "Voice assistant",
-      "assistant_description": "Listen for the wake word whenever the app is open (Chrome / Edge / Safari).",
-      "wake_word": "Wake word"
+      "local_description": "Runs OpenAI's free Whisper model in your browser. The model downloads once (about 80 MB for English, 250 MB for Estonian or Czech) and is cached; your voice never leaves the device."
     },
     "push": {
       "title": "Push Notifications",
@@ -1032,15 +1029,6 @@
     "clients_tab": "Clients",
     "companies_tab": "My companies"
   },
-  "voice_assistant": {
-    "toggle": "Voice assistant on / off",
-    "listening": "Listening — say \"{{wakeWord}}\"",
-    "paused": "Voice assistant paused",
-    "blocked": "Microphone blocked — allow it in the browser to use the voice assistant",
-    "reply_wake": "Yes? Ask me \"what can you do?\"",
-    "reply_help": "For now I can tell you what I can do. Soon: what is most urgent today, quick wins across your boards, clean-up suggestions and what to work on next.",
-    "reply_unknown": "I can't do that yet. Say \"{{wakeWord}}, what can you do?\""
-  },
   "backlog": {
     "title": "Backlog of all projects",
     "short": "Backlog",
@@ -1048,5 +1036,8 @@
     "loading": "Loading cards...",
     "empty": "No open cards on any of your boards.",
     "boards_failed": "Cards of {{count}} board(s) could not be loaded."
+  },
+  "voice_input": {
+    "downloading_model": "Downloading the speech model (first time only)"
   }
 }

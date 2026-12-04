@@ -5,7 +5,8 @@
 	import { displayMessage } from '$lib/stores/errorSuccess.svelte';
 	import { loggingStore } from '$lib/stores/logging.svelte';
 	import { userStore } from '$lib/stores/user.svelte';
-	import { voiceAssistant } from '$lib/stores/voiceAssistant.svelte';
+	import { transcribeLocally } from '$lib/voice/localWhisper';
+	import { t } from '$lib/i18n';
 	import type {
 		SpeechRecognition,
 		SpeechRecognitionErrorEvent,
@@ -13,7 +14,7 @@
 	} from '$lib/types/voiceInput';
 	import { formatDuration } from '$lib/utils/formatDuration';
 	import { formatCost } from '$lib/utils/formatCost';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 
 	let {
 		onTranscript = (text: string) => {},
@@ -28,16 +29,19 @@
 	let user = $derived(userStore.user);
 	let autoAICorrect = $derived(user?.settings?.auto_ai_correct || false);
 	let aiModel = $derived(user?.settings?.ai_model || 'gpt-5-mini');
-	let speechProvider = $derived(
-		(user?.settings?.speech_provider as 'browser' | 'groq' | 'whisper') || 'browser'
-	);
+	// 'whisper' (OpenAI, server key) was replaced by Whisper on the device (#276).
+	let speechProvider = $derived.by((): 'browser' | 'local' | 'groq' => {
+		const stored = user?.settings?.speech_provider;
+		return stored === 'browser' || stored === 'groq' ? stored : 'local';
+	});
 	let groqApiKey = $derived((user?.settings?.tokens as any)?.groq?.api_key || '');
-	let currentLang = $derived($page.params.lang || 'en');
+	let currentLang = $derived(page.params.lang || 'en');
 	let isRecording = $state(false);
 	let isSupported = $state(false);
 	let recognition: SpeechRecognition | null = null;
 	let mediaRecorder: MediaRecorder | null = null;
 	let isTranscribing = $state(false);
+	let downloadProgress = $state<number | null>(null);
 	let interimTranscript = $state('');
 	let finalTranscript = $state('');
 	let isMobile = $state(false);
@@ -245,18 +249,11 @@
 	async function transcribeAudio(audioBlob: Blob) {
 		isTranscribing = true;
 		try {
-			const form = new FormData();
-			form.append('audio', audioBlob, 'audio.webm');
-			form.append('provider', speechProvider);
-			if (speechProvider === 'groq') {
-				form.append('groqApiKey', groqApiKey);
-			}
-
-			const response = await fetch('/api/transcribe', { method: 'POST', body: form });
-			if (!response.ok) throw new Error(`Transcription failed: ${response.status}`);
-
-			const data = await response.json();
-			const text = (data.text || '').trim();
+			const text = (
+				speechProvider === 'local'
+					? await transcribeLocally(audioBlob, currentLang, (p) => (downloadProgress = p))
+					: await transcribeWithGroq(audioBlob)
+			).trim();
 			if (text) {
 				finalTranscript = text;
 				onTranscript(text);
@@ -268,7 +265,18 @@
 			onError('Transcription failed');
 		} finally {
 			isTranscribing = false;
+			downloadProgress = null;
 		}
+	}
+
+	async function transcribeWithGroq(audioBlob: Blob): Promise<string> {
+		const form = new FormData();
+		form.append('audio', audioBlob, 'audio.webm');
+		form.append('groqApiKey', groqApiKey);
+		const response = await fetch('/api/transcribe', { method: 'POST', body: form });
+		if (!response.ok) throw new Error(`Transcription failed: ${response.status}`);
+		const data = await response.json();
+		return data.text || '';
 	}
 
 	async function startMediaRecording() {
@@ -283,8 +291,7 @@
 
 			mediaRecorder.onstop = async () => {
 				stream.getTracks().forEach((t) => t.stop());
-				voiceAssistant.release();
-				const blob = new Blob(chunks, { type: 'audio/webm' });
+				const blob = new Blob(chunks, { type: mediaRecorder?.mimeType || 'audio/webm' });
 				await transcribeAudio(blob);
 			};
 
@@ -299,7 +306,6 @@
 			correctedText = '';
 			loggingStore.info('VoiceInput', 'Media recording started', { provider: speechProvider });
 		} catch (error) {
-			voiceAssistant.release();
 			loggingStore.error('VoiceInput', 'Failed to start media recording', { error });
 			displayMessage('Microphone access denied');
 			onError('Microphone access denied');
@@ -322,13 +328,14 @@
 			aiModel
 		});
 
-		if (speechProvider === 'groq' || speechProvider === 'whisper') {
+		if (speechProvider !== 'browser') {
 			isSupported = !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
 			if (!isSupported) {
 				loggingStore.warn('VoiceInput', 'MediaRecorder not supported', {
 					userAgent: navigator.userAgent
 				});
 			}
+			autoStart();
 			return;
 		}
 
@@ -461,7 +468,6 @@
 
 				recognition.onend = () => {
 					isRecording = false;
-					voiceAssistant.release();
 					loggingStore.info('VoiceInput', 'Speech recognition ended', {
 						finalTranscript,
 						speechSegments: speechSegments.length
@@ -481,14 +487,16 @@
 			});
 		}
 
+		autoStart();
+	});
+
+	function autoStart() {
 		if (startAutomatically && isSupported) {
 			setTimeout(() => {
-				if (!isRecording) {
-					startRecording();
-				}
+				if (!isRecording) startRecording();
 			}, 300);
 		}
-	});
+	}
 
 	onDestroy(() => {
 		if (speechProvider === 'browser') {
@@ -500,9 +508,8 @@
 
 	function startRecording() {
 		if (!isSupported) return;
-		voiceAssistant.suspend();
 
-		if (speechProvider === 'groq' || speechProvider === 'whisper') {
+		if (speechProvider !== 'browser') {
 			startMediaRecording();
 			return;
 		}
@@ -511,14 +518,13 @@
 		try {
 			recognition.start();
 		} catch (error) {
-			voiceAssistant.release();
 			loggingStore.error('VoiceInput', 'Failed to start recording', { error });
 			onError('Failed to start recording');
 		}
 	}
 
 	function stopRecording() {
-		if (speechProvider === 'groq' || speechProvider === 'whisper') {
+		if (speechProvider !== 'browser') {
 			stopMediaRecording();
 		} else if (recognition && isRecording) {
 			recognition.stop();
@@ -561,6 +567,11 @@
 						<div
 							class="h-3 w-3 animate-spin rounded-full border border-purple-600 border-t-transparent"
 						></div>
+						{#if downloadProgress !== null}
+							<span class="text-xs" title={$t('voice_input.downloading_model')}
+								>{downloadProgress}%</span
+							>
+						{/if}
 					</div>
 				{/if}
 				{#if isProcessingAI}

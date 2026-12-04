@@ -5,8 +5,6 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import { Switch } from '$lib/components/ui/switch';
-	import { DEFAULT_WAKE_WORD } from '$lib/utils/voiceCommands';
 	import {
 		Card,
 		CardContent,
@@ -17,20 +15,17 @@
 	import { Mic, CircleCheckBig, CircleAlert, Eye, EyeOff } from 'lucide-svelte';
 
 	const user = $derived(userStore.user);
-	let selectedProvider = $state('browser');
+	let selectedProvider = $state('local');
 	let inputGroqApiKey = $state('');
 	let showApiKey = $state(false);
-	let assistantEnabled = $state(false);
-	let wakeWord = $state(DEFAULT_WAKE_WORD);
 	let statusMessage = $state<{ text: string; type: 'success' | 'error' } | null>(null);
 	let initialized = $state(false);
 
 	$effect(() => {
 		if (user && !initialized) {
-			selectedProvider = user.settings?.speech_provider || 'browser';
+			const stored = user.settings?.speech_provider;
+			selectedProvider = stored === 'browser' || stored === 'groq' ? stored : 'local';
 			inputGroqApiKey = user.settings?.tokens?.groq?.api_key || '';
-			assistantEnabled = !!user.settings?.voice_assistant?.enabled;
-			wakeWord = user.settings?.voice_assistant?.wake_word || DEFAULT_WAKE_WORD;
 			initialized = true;
 		}
 	});
@@ -50,10 +45,6 @@
 			settings: {
 				...currentSettings,
 				speech_provider: selectedProvider,
-				voice_assistant: {
-					enabled: assistantEnabled,
-					wake_word: wakeWord.trim() || DEFAULT_WAKE_WORD
-				},
 				tokens: newTokens
 			}
 		});
@@ -98,9 +89,9 @@
 				bind:value={selectedProvider}
 				class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
 			>
+				<option value="local">{$t('settings.speech.provider_local')}</option>
 				<option value="browser">{$t('settings.speech.provider_browser')}</option>
 				<option value="groq">{$t('settings.speech.provider_groq')}</option>
-				<option value="whisper">{$t('settings.speech.provider_whisper')}</option>
 			</select>
 			<p class="text-xs text-muted-foreground">
 				{#if selectedProvider === 'browser'}
@@ -108,7 +99,7 @@
 				{:else if selectedProvider === 'groq'}
 					{$t('settings.speech.groq_description')}
 				{:else}
-					{$t('settings.speech.whisper_description')}
+					{$t('settings.speech.local_description')}
 				{/if}
 			</p>
 		</div>
@@ -137,21 +128,6 @@
 					</button>
 				</div>
 				<p class="text-xs text-muted-foreground">{$t('settings.speech.groq_api_key_hint')}</p>
-			</div>
-		{/if}
-
-		<div class="flex items-center justify-between gap-4">
-			<div class="space-y-0.5">
-				<Label for="voice-assistant">{$t('settings.speech.assistant')}</Label>
-				<p class="text-xs text-muted-foreground">{$t('settings.speech.assistant_description')}</p>
-			</div>
-			<Switch id="voice-assistant" bind:checked={assistantEnabled} />
-		</div>
-
-		{#if assistantEnabled}
-			<div class="space-y-2">
-				<Label for="wake-word">{$t('settings.speech.wake_word')}</Label>
-				<Input id="wake-word" bind:value={wakeWord} placeholder={DEFAULT_WAKE_WORD} />
 			</div>
 		{/if}
 
