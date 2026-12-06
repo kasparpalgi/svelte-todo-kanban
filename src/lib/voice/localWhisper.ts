@@ -13,6 +13,9 @@ export function whisperLanguage(locale: string): string {
 
 let worker: Worker | null = null;
 
+/** Set once this device's GPU fails a run (#278), so later visits go straight to the CPU. */
+const NO_GPU = 'whisper-no-gpu';
+
 /** Whisper wants 16 kHz mono samples; the browser's own decoder resamples. */
 async function toMono16k(blob: Blob): Promise<Float32Array> {
 	const ctx = new AudioContext({ sampleRate: 16000 });
@@ -42,12 +45,19 @@ export async function transcribeLocally(
 		w.onmessage = (e) => {
 			const msg = e.data;
 			if (msg.type === 'progress') onProgress(Math.round(msg.value));
-			else if (msg.type === 'done') resolve(msg.text);
-			else reject(new Error(msg.message));
+			else if (msg.type === 'done') {
+				if (msg.gpuFailed) localStorage.setItem(NO_GPU, '1');
+				resolve(msg.text);
+			} else reject(new Error(msg.message));
 		};
 		w.onerror = (e) => reject(new Error(e.message || 'Whisper worker failed'));
 		w.postMessage(
-			{ audio, model: whisperModel(locale), language: whisperLanguage(locale) },
+			{
+				audio,
+				model: whisperModel(locale),
+				language: whisperLanguage(locale),
+				noGpu: localStorage.getItem(NO_GPU) === '1'
+			},
 			[audio.buffer]
 		);
 	});
