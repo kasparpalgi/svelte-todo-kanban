@@ -36,3 +36,20 @@ path before #276 deployed.)
 
 **Deviations** — None. The card had only the title and "Voice input", so the production log
 decided which failure to fix.
+
+## Results — second pass ("Same error")
+
+**Summary** — At 2026-12-06 19:27 UTC, after the first fix deployed, the phone logged the same
+`[Device] is lost` error. The deployed worker had the in-worker CPU retry, so either the WASM
+retry failed inside the same worker (a lost WebGPU device can leave that worker's ONNX runtime
+unusable) or the phone still ran the cached old code. Changes now:
+- Phones (`Android|iPhone|iPad|Mobile` in the user agent) never use WebGPU for Whisper.
+- If a GPU run fails anywhere else, the page sets `whisper-no-gpu`, **terminates the worker**,
+  and retries the recording once on the CPU in a fresh worker. The worker lost its own fallback
+  and only reports which device failed.
+
+**Files changed** — `src/lib/voice/whisper.worker.ts`, `src/lib/voice/localWhisper.ts`, `package.json`.
+
+**Verification** — `npm run check` 0/0; voice unit tests pass. The phone itself is not tested
+here. The next voice note on the phone should go straight to the CPU (a q8 decoder download on
+first use).

@@ -7,9 +7,6 @@ type Transcriber = (audio: Float32Array, opts: object) => Promise<{ text: string
 type Device = 'webgpu' | 'wasm';
 const loaded = new Map<string, Promise<Transcriber>>();
 
-/** Mobile GPUs can lose the device mid-run (#278): after one failure the CPU does the work. */
-let gpuFailed = false;
-
 async function load(model: string, device: Device): Promise<Transcriber> {
 	const { pipeline } = await import(/* @vite-ignore */ LIB);
 	const progress_callback = (p: { status: string; progress?: number }) => {
@@ -24,50 +21,25 @@ async function load(model: string, device: Device): Promise<Transcriber> {
 	});
 }
 
-async function pick(): Promise<Device> {
-	if (gpuFailed) return 'wasm';
-	const gpu = await (navigator as any).gpu?.requestAdapter().catch(() => null);
-	return gpu ? 'webgpu' : 'wasm';
-}
-
-async function run(model: string, device: Device, audio: Float32Array, language: string) {
-	const key = `${model}|${device}`;
-	if (!loaded.has(key)) loaded.set(key, load(model, device));
-	const transcribe = await loaded.get(key)!.catch((err) => {
-		loaded.delete(key); // let the next try download again
-		throw err;
-	});
-	// Speech is ~3 tokens a second: the cap stops a hallucination loop early.
-	const max_new_tokens = Math.min(440, Math.ceil((audio.length / 16000) * 8) + 16);
-	const out = await transcribe(audio, {
-		language,
-		task: 'transcribe',
-		chunk_length_s: 30,
-		max_new_tokens
-	});
-	return out.text.trim();
-}
-
 self.onmessage = async (
-	e: MessageEvent<{ audio: Float32Array; model: string; language: string; noGpu?: boolean }>
+	e: MessageEvent<{ audio: Float32Array; model: string; language: string; gpu: boolean }>
 ) => {
-	const { audio, model, language, noGpu } = e.data;
-	if (noGpu) gpuFailed = true;
-	const device = await pick();
+	const { audio, model, language, gpu } = e.data;
+	const adapter = gpu && (await (navigator as any).gpu?.requestAdapter().catch(() => null));
+	const device: Device = adapter ? 'webgpu' : 'wasm';
 	try {
-		self.postMessage({ type: 'done', text: await run(model, device, audio, language) });
+		if (!loaded.has(model)) loaded.set(model, load(model, device));
+		const transcribe = await loaded.get(model)!.catch((err) => {
+			loaded.delete(model); // let the next try download again
+			throw err;
+		});
+		// Speech is ~3 tokens a second: the cap stops a hallucination loop early.
+		const max_new_tokens = Math.min(440, Math.ceil((audio.length / 16000) * 8) + 16);
+		const opts = { language, task: 'transcribe', chunk_length_s: 30, max_new_tokens };
+		const out = await transcribe(audio, opts);
+		self.postMessage({ type: 'done', text: out.text.trim() });
 	} catch (err) {
-		if (device === 'webgpu') {
-			gpuFailed = true;
-			for (const key of loaded.keys()) if (key.endsWith('|webgpu')) loaded.delete(key);
-			try {
-				const text = await run(model, 'wasm', audio, language);
-				self.postMessage({ type: 'done', text, gpuFailed: true });
-				return;
-			} catch (cpuErr) {
-				err = cpuErr;
-			}
-		}
-		self.postMessage({ type: 'error', message: err instanceof Error ? err.message : String(err) });
+		const message = err instanceof Error ? err.message : String(err);
+		self.postMessage({ type: 'error', message, device });
 	}
 };
