@@ -15,3 +15,5 @@ Follow-up of #279 (Sentry replaced the D1 client logs):
    with debug ids, then delete every `.map` from the deploy dir), so browser stacks are readable.
    Needs an `org:ci` token for org `todzz` in the Mac `.env` and the GitHub deploy secrets. The
    tektok-app version is `scripts/sentry-sourcemaps.mjs` and `doc/ErrorLogging.md` → Source maps.
+
+_GitHub issue #280 — end the commit subject with `(#280)`._
