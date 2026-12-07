@@ -1,7 +1,7 @@
 {
 	"name": "svelte-todo-kanban",
 	"private": true,
-	"version": "0.56.3",
+	"version": "0.57.0",
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
@@ -86,6 +86,7 @@
 		"@auth/sveltekit": "^1.10.0",
 		"@neoconfetti/svelte": "^2.2.2",
 		"@neodrag/svelte": "^2.3.3",
+		"@sentry/sveltekit": "^11.23.0",
 		"@sveltejs/adapter-node": "^5.4.0",
 		"@tiptap/core": "^3.6.3",
 		"@tiptap/extension-link": "^3.7.2",

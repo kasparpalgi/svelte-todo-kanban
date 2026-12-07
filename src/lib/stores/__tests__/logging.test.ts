@@ -1,12 +1,8 @@
 /** @file src/lib/stores/__tests__/logging.test.ts */
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { loggingStore } from '../logging.svelte';
-import { call } from '$lib/api/call';
-
-// Mock the data API client
-vi.mock('$lib/api/call', () => ({
-	call: vi.fn()
-}));
+// Sentry is not under test here (loggingReport.test.ts)
+vi.mock('$lib/sentry', () => ({ reportLog: vi.fn() }));
 
 // Mock $app/environment
 vi.mock('$app/environment', () => ({
@@ -19,9 +15,6 @@ vi.mock('$app/environment', () => ({
 // Mock logging config to ensure test-friendly settings
 vi.mock('$lib/config/logging', () => ({
 	LOGGING_CONFIG: {
-		retentionDays: 30,
-		batchSize: 10,
-		batchTimeout: 5000,
 		rateLimitWindow: 60000,
 		rateLimitMax: 50,
 		sampling: {
@@ -33,7 +26,6 @@ vi.mock('$lib/config/logging', () => ({
 			slowOperationThreshold: 1000,
 			maxSlowOperationsTracked: 50
 		},
-		persistLevels: ['error', 'warn'],
 		maxInMemoryLogs: 500
 	}
 }));
@@ -75,8 +67,6 @@ describe('LoggingStore', () => {
 		loggingStore.setLogLevel(['info', 'warn', 'error']); // Reset to default
 		vi.clearAllMocks();
 		vi.useFakeTimers();
-
-		vi.mocked(call).mockResolvedValue({ saved: 1 });
 	});
 
 	afterEach(() => {

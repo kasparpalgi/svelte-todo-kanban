@@ -1039,5 +1039,18 @@
   },
   "voice_input": {
     "downloading_model": "Downloading the speech model (first time only)"
+  },
+  "logs": {
+    "title": "Logs",
+    "subtitle": "This tab's log since it opened. Errors and warnings also go to Sentry.",
+    "all_levels": "All levels",
+    "level": "Level",
+    "component": "Component",
+    "search": "Search messages",
+    "export": "Export",
+    "clear": "Clear",
+    "empty": "No logs match.",
+    "data": "Data",
+    "count": "{{count}} of {{total}}"
   }
 }

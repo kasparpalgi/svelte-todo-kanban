@@ -21,8 +21,6 @@ type Shortcut = Item<G.GetUrlShortcutsQuery['url_shortcuts']>;
 type Deleted = { deleted: boolean };
 
 export type Results = {
-	createLog: { saved: number };
-	getLogs: G.GetLogsQuery;
 	poll: { board: string | null; unread: number };
 	getBoards: Board[];
 	getBoard: Board | null;

@@ -37,8 +37,6 @@ export const opLoaders = {
 	deleteList: () => import('./lists').then((m) => m.deleteList as Op),
 	getLists: () => import('./lists').then((m) => m.getLists as Op),
 	updateList: () => import('./lists').then((m) => m.updateList as Op),
-	createLog: () => import('./logs').then((m) => m.createLog as Op),
-	getLogs: () => import('./logs').then((m) => m.getLogs as Op),
 	getBoardMembers: () => import('./members').then((m) => m.getBoardMembers as Op),
 	removeBoardMember: () => import('./members').then((m) => m.removeBoardMember as Op),
 	updateBoardMember: () => import('./members').then((m) => m.updateBoardMember as Op),

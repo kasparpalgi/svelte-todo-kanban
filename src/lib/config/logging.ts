@@ -2,13 +2,6 @@
 import { dev } from '$app/environment';
 
 export const LOGGING_CONFIG = {
-	// Retention policy
-	retentionDays: 30,
-
-	// Batch configuration
-	batchSize: dev ? 10 : 50, // Smaller batches in dev for faster testing
-	batchTimeout: dev ? 5000 : 10000, // 5s in dev, 10s in production
-
 	// Rate limiting
 	rateLimitWindow: 60000, // 1 minute
 	rateLimitMax: dev ? 50 : 100, // Lower limit in dev
@@ -35,9 +28,6 @@ export const LOGGING_CONFIG = {
 		slowOperationThreshold: 1000, // milliseconds
 		maxSlowOperationsTracked: 50
 	},
-
-	// Log levels to persist to database
-	persistLevels: ['error', 'warn'] as const,
 
 	// Maximum in-memory logs
 	maxInMemoryLogs: dev ? 500 : 1000

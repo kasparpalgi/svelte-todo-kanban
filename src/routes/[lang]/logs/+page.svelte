@@ -1,398 +1,122 @@
 <!-- @file src/routes/[lang]/logs/+page.svelte -->
+<!-- This tab's own log, every level, kept in memory: what Sentry does not have (#279).
+     Errors and warnings also went to Sentry; the D1 logs table is no longer written. -->
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
-	import { call } from '$lib/api/call';
-	import { userStore } from '$lib/stores/user.svelte';
 	import { loggingStore } from '$lib/stores/logging.svelte';
+	import type { LogEntry } from '$lib/types/common';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import {
-		Card,
-		CardContent,
-		CardDescription,
-		CardHeader,
-		CardTitle
-	} from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
-	import { Download, RefreshCw, Search, Filter, AlertCircle, AlertTriangle, Info, Bug } from 'lucide-svelte';
+	import { Download, Trash2 } from 'lucide-svelte';
 	import { t } from '$lib/i18n';
 
-	let user = $derived(userStore.user);
-	let userLoading = $derived(userStore.loading);
+	type Level = LogEntry['level'];
+	const LEVELS: Level[] = ['error', 'warn', 'info', 'debug'];
+	const VARIANTS = {
+		error: 'destructive',
+		warn: 'secondary',
+		info: 'default',
+		debug: 'outline'
+	} as const;
 
-	let filters = $state({
-		level: 'all' as 'all' | 'error' | 'warn' | 'info' | 'debug',
-		component: '',
-		search: '',
-		dateFrom: '',
-		dateTo: ''
-	});
+	let level = $state<Level | 'all'>('all');
+	let component = $state('');
+	let search = $state('');
 
-	let pagination = $state({
-		page: 1,
-		pageSize: 50,
-		total: 0
-	});
-
-	let logs = $state<any[]>([]);
-	let loading = $state(false);
-	let error = $state<string | null>(null);
-
-	async function fetchLogs() {
-		if (!user?.id) return;
-
-		loading = true;
-		error = null;
-
-		try {
-			const iso = (date: string) => (date ? new Date(date).toISOString() : undefined);
-			const data = await call('getLogs', {
-				level: filters.level === 'all' ? undefined : filters.level,
-				component: filters.component || undefined,
-				search: filters.search || undefined,
-				from: iso(filters.dateFrom),
-				to: iso(filters.dateTo),
-				limit: pagination.pageSize,
-				offset: (pagination.page - 1) * pagination.pageSize
-			});
-
-			logs = data.logs;
-			pagination.total = data.logs_aggregate.aggregate?.count ?? 0;
-
-			loggingStore.info('LogsPage', 'Logs fetched successfully', {
-				count: logs.length,
-				total: pagination.total,
-				filters
-			});
-		} catch (err: any) {
-			error = err.message || 'Failed to fetch logs';
-			loggingStore.error('LogsPage', 'Failed to fetch logs', { error: err });
-		} finally {
-			loading = false;
-		}
-	}
+	const logs = $derived(
+		loggingStore.logs.filter(
+			(log) =>
+				(level === 'all' || log.level === level) &&
+				log.component.toLowerCase().includes(component.trim().toLowerCase()) &&
+				log.message.toLowerCase().includes(search.trim().toLowerCase())
+		)
+	);
 
 	function exportLogs() {
-		const exportData = {
-			exportTime: new Date().toISOString(),
-			user: { id: user?.id, email: user?.email },
-			filters,
-			logs: logs.map((log) => ({
-				...log,
-				data: log.data ? JSON.parse(log.data) : null
-			}))
-		};
-
-		const blob = new Blob([JSON.stringify(exportData, null, 2)], {
-			type: 'application/json'
-		});
-		const url = URL.createObjectURL(blob);
+		const blob = new Blob([loggingStore.exportLogs()], { type: 'application/json' });
 		const a = document.createElement('a');
-		a.href = url;
-		a.download = `logs-${new Date().toISOString().split('T')[0]}.json`;
+		a.href = URL.createObjectURL(blob);
+		a.download = `logs-${new Date().toISOString().slice(0, 10)}.json`;
 		a.click();
-		URL.revokeObjectURL(url);
-
-		loggingStore.info('LogsPage', 'Logs exported', { count: logs.length });
+		URL.revokeObjectURL(a.href);
 	}
-
-	function resetFilters() {
-		filters = {
-			level: 'all',
-			component: '',
-			search: '',
-			dateFrom: '',
-			dateTo: ''
-		};
-		pagination.page = 1;
-		fetchLogs();
-	}
-
-	function applyFilters() {
-		pagination.page = 1;
-		fetchLogs();
-	}
-
-	function nextPage() {
-		if (pagination.page * pagination.pageSize < pagination.total) {
-			pagination.page++;
-			fetchLogs();
-		}
-	}
-
-	function prevPage() {
-		if (pagination.page > 1) {
-			pagination.page--;
-			fetchLogs();
-		}
-	}
-
-	function getLevelBadgeVariant(level: string): 'destructive' | 'secondary' | 'default' | 'outline' {
-		switch (level) {
-			case 'error':
-				return 'destructive';
-			case 'warn':
-				return 'secondary';
-			case 'info':
-				return 'default';
-			case 'debug':
-				return 'outline';
-			default:
-				return 'outline';
-		}
-	}
-
-	function getLevelIcon(level: string) {
-		switch (level) {
-			case 'error':
-				return AlertCircle;
-			case 'warn':
-				return AlertTriangle;
-			case 'info':
-				return Info;
-			case 'debug':
-				return Bug;
-			default:
-				return Info;
-		}
-	}
-
-	function formatTimestamp(timestamp: string): string {
-		return new Date(timestamp).toLocaleString();
-	}
-
-	function parseData(data: string | null): any {
-		if (!data) return null;
-		try {
-			return JSON.parse(data);
-		} catch {
-			return null;
-		}
-	}
-
-	$effect(() => {
-		if (userLoading) return;
-
-		if (!user?.id) {
-			// User is not authenticated, redirect to signin
-			goto(`/${page.params.lang}/signin`);
-		}
-	});
-
-	// Fetch once the user is known: on a direct page load the user store fills in
-	// after mount, and an onMount-only fetch left the page empty (#227).
-	let fetchedFor: string | null = null;
-	$effect(() => {
-		const id = user?.id;
-		if (!id || id === fetchedFor) return;
-		fetchedFor = id;
-		untrack(fetchLogs);
-	});
 </script>
 
 <svelte:head>
-	<title>Logs - System Monitoring</title>
+	<title>{$t('logs.title')} - ToDzz</title>
 </svelte:head>
 
-<div class="container mx-auto p-6 max-w-7xl">
-	<div class="mb-6">
-		<h1 class="text-3xl font-bold mb-2">System Logs</h1>
-		<p class="text-muted-foreground">View and filter application logs for debugging and monitoring</p>
+<div class="container mx-auto max-w-5xl p-4 sm:p-6">
+	<h1 class="mb-1 text-2xl font-bold">{$t('logs.title')}</h1>
+	<p class="mb-6 text-sm text-muted-foreground">{$t('logs.subtitle')}</p>
+
+	<div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+		<div class="space-y-1">
+			<Label for="level">{$t('logs.level')}</Label>
+			<select
+				id="level"
+				bind:value={level}
+				class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+			>
+				<option value="all">{$t('logs.all_levels')}</option>
+				{#each LEVELS as value (value)}
+					<option {value}>{value}</option>
+				{/each}
+			</select>
+		</div>
+		<div class="space-y-1">
+			<Label for="component">{$t('logs.component')}</Label>
+			<Input id="component" bind:value={component} />
+		</div>
+		<div class="space-y-1">
+			<Label for="search">{$t('logs.search')}</Label>
+			<Input id="search" bind:value={search} />
+		</div>
 	</div>
 
-	<Card class="mb-6">
-		<CardHeader>
-			<CardTitle class="flex items-center gap-2">
-				<Filter class="h-5 w-5" />
-				{$t('filters.title')}
-			</CardTitle>
-			<CardDescription>Filter logs by level, component, date, or search term</CardDescription>
-		</CardHeader>
-		<CardContent>
-			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-				<!-- Level Filter -->
-				<div class="space-y-2">
-					<Label for="level">Level</Label>
-					<select
-						id="level"
-						bind:value={filters.level}
-						class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-					>
-						<option value="all">All Levels</option>
-						<option value="error">Error</option>
-						<option value="warn">Warning</option>
-						<option value="info">Info</option>
-						<option value="debug">Debug</option>
-					</select>
-				</div>
+	<div class="mb-4 flex flex-wrap items-center gap-2">
+		<Button variant="outline" size="sm" onclick={exportLogs} disabled={logs.length === 0}>
+			<Download class="mr-2 h-4 w-4" />
+			{$t('logs.export')}
+		</Button>
+		<Button variant="outline" size="sm" onclick={() => loggingStore.clear()}>
+			<Trash2 class="mr-2 h-4 w-4" />
+			{$t('logs.clear')}
+		</Button>
+		<span class="text-sm text-muted-foreground">
+			{$t('logs.count', { count: logs.length, total: loggingStore.logs.length })}
+		</span>
+	</div>
 
-				<!-- Component Filter -->
-				<div class="space-y-2">
-					<Label for="component">Component</Label>
-					<Input
-						id="component"
-						type="text"
-						placeholder="e.g., UserStore"
-						bind:value={filters.component}
-					/>
-				</div>
-
-				<!-- Date From -->
-				<div class="space-y-2">
-					<Label for="dateFrom">From Date</Label>
-					<Input id="dateFrom" type="datetime-local" bind:value={filters.dateFrom} />
-				</div>
-
-				<!-- Date To -->
-				<div class="space-y-2">
-					<Label for="dateTo">To Date</Label>
-					<Input id="dateTo" type="datetime-local" bind:value={filters.dateTo} />
-				</div>
-			</div>
-
-			<!-- Search -->
-			<div class="space-y-2 mb-4">
-				<Label for="search">Search Message</Label>
-				<div class="relative">
-					<Search class="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-					<Input
-						id="search"
-						type="text"
-						placeholder="Search in log messages..."
-						class="pl-10"
-						bind:value={filters.search}
-					/>
-				</div>
-			</div>
-
-			<!-- Filter Actions -->
-			<div class="flex gap-2">
-				<Button onclick={applyFilters}>
-					<Search class="h-4 w-4 mr-2" />
-					Apply Filters
-				</Button>
-				<Button variant="outline" onclick={resetFilters}>
-					<RefreshCw class="h-4 w-4 mr-2" />
-					Reset
-				</Button>
-				<Button variant="outline" onclick={exportLogs} disabled={logs.length === 0}>
-					<Download class="h-4 w-4 mr-2" />
-					Export ({logs.length})
-				</Button>
-			</div>
-		</CardContent>
-	</Card>
-
-	<!-- Error Display -->
-	{#if error}
-		<Card class="mb-6 border-destructive">
-			<CardContent class="pt-6">
-				<div class="flex items-center gap-2 text-destructive">
-					<AlertCircle class="h-5 w-5" />
-					<span>{error}</span>
-				</div>
-			</CardContent>
-		</Card>
+	{#if logs.length === 0}
+		<p class="py-8 text-center text-muted-foreground">{$t('logs.empty')}</p>
+	{:else}
+		<ul class="space-y-2">
+			{#each logs as log (log.id)}
+				<li class="rounded-lg border p-3">
+					<div class="mb-1 flex flex-wrap items-center gap-2">
+						<Badge variant={VARIANTS[log.level]} class="uppercase">{log.level}</Badge>
+						<span class="font-mono text-sm font-semibold">{log.component}</span>
+						<span class="ml-auto text-xs text-muted-foreground">
+							{log.timestamp.toLocaleTimeString()}
+						</span>
+					</div>
+					<p class="text-sm break-words">{log.message}</p>
+					{#if log.data}
+						<details class="mt-1">
+							<summary class="cursor-pointer text-xs text-muted-foreground">
+								{$t('logs.data')}
+							</summary>
+							<pre class="mt-1 overflow-x-auto rounded bg-muted p-2 text-xs">{JSON.stringify(
+									log.data,
+									null,
+									2
+								)}</pre>
+						</details>
+					{/if}
+				</li>
+			{/each}
+		</ul>
 	{/if}
-
-	<!-- Logs Table Card -->
-	<Card>
-		<CardHeader>
-			<div class="flex items-center justify-between">
-				<div>
-					<CardTitle>Logs</CardTitle>
-					<CardDescription>
-						Showing {(pagination.page - 1) * pagination.pageSize + 1}-{Math.min(
-							pagination.page * pagination.pageSize,
-							pagination.total
-						)} of {pagination.total} logs
-					</CardDescription>
-				</div>
-				<Button variant="outline" size="sm" onclick={fetchLogs} disabled={loading}>
-					<RefreshCw class="h-4 w-4 {loading ? 'animate-spin' : ''}" />
-				</Button>
-			</div>
-		</CardHeader>
-		<CardContent>
-			{#if loading}
-				<div class="text-center py-8 text-muted-foreground">Loading logs...</div>
-			{:else if logs.length === 0}
-				<div class="text-center py-8 text-muted-foreground">
-					No logs found. Try adjusting your filters.
-				</div>
-			{:else}
-				<div class="space-y-4">
-					{#each logs as log}
-						<div class="border rounded-lg p-4 hover:bg-accent/50 transition-colors">
-							<div class="flex items-start justify-between gap-4 mb-2">
-								<div class="flex items-center gap-2">
-									<Badge variant={getLevelBadgeVariant(log.level)} class="uppercase">
-										{@const Icon = getLevelIcon(log.level)}
-										<Icon class="h-3 w-3 mr-1" />
-										{log.level}
-									</Badge>
-									<span class="font-mono text-sm font-semibold">{log.component}</span>
-								</div>
-								<span class="text-sm text-muted-foreground whitespace-nowrap">
-									{formatTimestamp(log.timestamp)}
-								</span>
-							</div>
-
-							<p class="text-sm mb-2">{log.message}</p>
-
-							{#if log.data}
-								<details class="mt-2">
-									<summary class="text-xs text-muted-foreground cursor-pointer hover:text-foreground">
-										View data
-									</summary>
-									<pre class="mt-2 p-2 bg-muted rounded text-xs overflow-x-auto">{JSON.stringify(
-											parseData(log.data),
-											null,
-											2
-										)}</pre>
-								</details>
-							{/if}
-
-							<div class="mt-2 flex gap-4 text-xs text-muted-foreground">
-								{#if log.url}
-									<span class="truncate max-w-xs" title={log.url}>URL: {log.url}</span>
-								{/if}
-								{#if log.session_id}
-									<span class="font-mono">Session: {log.session_id.slice(0, 8)}</span>
-								{/if}
-							</div>
-						</div>
-					{/each}
-				</div>
-
-				<!-- Pagination -->
-				<div class="flex items-center justify-between mt-6 pt-4 border-t">
-					<div class="text-sm text-muted-foreground">
-						Page {pagination.page} of {Math.ceil(pagination.total / pagination.pageSize)}
-					</div>
-					<div class="flex gap-2">
-						<Button
-							variant="outline"
-							size="sm"
-							onclick={prevPage}
-							disabled={pagination.page === 1}
-						>
-							Previous
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onclick={nextPage}
-							disabled={pagination.page * pagination.pageSize >= pagination.total}
-						>
-							Next
-						</Button>
-					</div>
-				</div>
-			{/if}
-		</CardContent>
-	</Card>
 </div>

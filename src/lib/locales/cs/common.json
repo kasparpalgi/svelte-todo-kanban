@@ -887,5 +887,18 @@
   },
   "voice_input": {
     "downloading_model": "Stahování řečového modelu (jen poprvé)"
+  },
+  "logs": {
+    "title": "Logy",
+    "subtitle": "Log této karty od jejího otevření. Chyby a varování jdou také do Sentry.",
+    "all_levels": "Všechny úrovně",
+    "level": "Úroveň",
+    "component": "Komponenta",
+    "search": "Hledat ve zprávách",
+    "export": "Exportovat",
+    "clear": "Vymazat",
+    "empty": "Žádné odpovídající logy.",
+    "data": "Data",
+    "count": "{{count}} z {{total}}"
   }
 }

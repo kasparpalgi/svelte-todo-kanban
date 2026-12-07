@@ -78,7 +78,7 @@ drizzle/                 # D1 migrations (`drizzle-kit generate`)
 - `board_invitations` — id, board_id, inviter_id, invitee_email, status
 - `notifications` — id, user_id, type, todo_id, read_at
 - `activity_logs` — id, user_id, todo_id, action, changes
-- `logs` — id, user_id, level, component, message, metadata
+- `logs` — no longer written since #279 (Sentry); dropped by a follow-up
 - `notes` — id, user_id, title, content
 
 **Permissions**: checked in code by each op (`requireRole` in `src/lib/server/access.ts`) — users can only access their own boards, boards they're members of, and public boards (read only). The schema itself is `src/lib/server/db/schema`.
@@ -157,7 +157,12 @@ export const myStore = createStore();
 - **State**: single `$state({})` object per store, expose via getters only
 - **Files**: 200–300 lines max per file; extract when larger
 - **i18n**: `$t('key')` for all user-facing strings (locales in `src/lib/locales/`)
-- **Logging**: `loggingStore.error/warn/info/debug('Component', 'msg', {data})` — view at `/[lang]/logs`
+- **Logging**: `loggingStore.error/warn/info/debug('Component', 'msg', {data})`; on the server
+  `serverLog` (`$lib/server/log`). Errors become issues and browser warnings logs in our own
+  **Sentry** (#279: org `todzz`, project `todzz-app`, `https://sentry.servicehost.eu`; DSN is
+  `PUBLIC_SENTRY_DSN` in `wrangler.jsonc` vars; ops: server repo `Karel/sentry/README.md`).
+  Every level stays in the tab's memory at `/[lang]/logs`; the console goes to Workers Logs.
+  Pass the `Error` itself as data (or `{ error }`), so Sentry gets its stack
 - **User feedback**: `displayMessage('msg', durationMs?, isSuccess?)` from `$lib/stores/errorSuccess.svelte`
 - **No `prettier --write .`** — never format the entire codebase at once
 - **All data access is a server op** (see Data Op Workflow); never a new GraphQL document

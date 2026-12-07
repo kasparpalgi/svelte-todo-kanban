@@ -40,17 +40,16 @@ describe('POST /api/data/[op]', () => {
 	});
 
 	it('answers 401 without a session', async () => {
-		const { status, body } = await post('getLogs', {}, null);
+		const { status, body } = await post('poll', {}, null);
 		expect(status).toBe(401);
 		expect(body.error).toBe('Authentication required');
 	});
 
 	it('answers 400 for input that fails the schema, or a body that is not JSON', async () => {
-		const bad = await post('getLogs', { limit: 5000 });
+		const bad = await post('poll', { boardId: 'nope' });
 		expect(bad.status).toBe(400);
-		expect(bad.body.error).toContain('limit');
-		expect((await post('getLogs', 'not json')).status).toBe(400);
-		expect((await post('poll', { boardId: 'nope' })).status).toBe(400);
+		expect(bad.body.error).toContain('boardId');
+		expect((await post('poll', 'not json')).status).toBe(400);
 	});
 
 	it('runs the op as the session user and returns { data }', async () => {
@@ -58,14 +57,13 @@ describe('POST /api/data/[op]', () => {
 		db = sqliteD1(sqlite);
 		sqlite.exec(`
 			INSERT INTO users (id, username) VALUES ('${USER}', 'me'), ('other', 'other');
-			INSERT INTO logs (id, level, component, message, user_id) VALUES
-				('l1', 'info', 'c', 'mine', '${USER}'), ('l2', 'info', 'c', 'theirs', 'other');`);
+			INSERT INTO notifications (id, user_id, type, is_read) VALUES
+				('n1', '${USER}', 'assigned', 0), ('n2', 'other', 'assigned', 0), ('n3', 'other', 'assigned', 0);`);
 
-		const { status, body } = await post('getLogs', {});
+		const { status, body } = await post('poll', {});
 
 		expect(status).toBe(200);
-		expect(body.data.logs.map((l: { message: string }) => l.message)).toEqual(['mine']);
-		expect(body.data.logs_aggregate).toEqual({ aggregate: { count: 1 } });
+		expect(body.data).toEqual({ board: null, unread: 1 });
 	});
 
 	it('answers 500 with a generic message when the database fails', async () => {

@@ -1,5 +1,6 @@
 /** @file src/hooks.server.ts */
 import { env } from '$env/dynamic/private';
+import { env as publicEnv } from '$env/dynamic/public';
 import { PUBLIC_APP_ENV } from '$env/static/public';
 import { SvelteKitAuth, type SvelteKitAuthConfig } from '@auth/sveltekit';
 import type { Adapter } from '@auth/core/adapters';
@@ -8,9 +9,10 @@ import Google from '@auth/sveltekit/providers/google';
 import Nodemailer from '@auth/sveltekit/providers/nodemailer';
 import Credentials from '@auth/sveltekit/providers/credentials';
 import type { Provider } from '@auth/sveltekit/providers';
-import type { Handle } from '@sveltejs/kit';
+import type { Handle, HandleServerError } from '@sveltejs/kit';
 import type { d1Auth } from '$lib/server/auth/d1';
 import { readOnlyHandle } from '$lib/server/readOnly';
+import { serverLog } from '$lib/server/log';
 
 // Extend the Session and JWT types to include custom properties
 declare module '@auth/core/types' {
@@ -268,5 +270,27 @@ const securityHandle: Handle = async ({ event, resolve }) => {
 	return response;
 };
 
+// Sentry (#279), loaded on the first request that has a DSN, so neither the SDK nor its
+// set-up is in a cold start without one.
+let sentry: Promise<Handle> | undefined;
+const sentryHandle: Handle = async (input) => {
+	const dsn = publicEnv.PUBLIC_SENTRY_DSN;
+	if (!dsn) return input.resolve(input.event);
+	sentry ??= import('$lib/server/sentry').then((m) => m.sentryHandle(dsn));
+	return (await sentry)(input);
+};
+
+/** Real bugs only: SvelteKit does not call this for error() throws; 404s are unknown routes. */
+export const handleError: HandleServerError = ({ error, status, event }) => {
+	if (status !== 404) serverLog.error('hooks.server', `${event.route.id ?? 'no route'}`, error);
+	return { message: 'An unexpected error occurred' };
+};
+
 export { signOut };
-export const handle = sequence(readOnlyHandle, authHandle, memoAuthHandle, securityHandle);
+export const handle = sequence(
+	sentryHandle,
+	readOnlyHandle,
+	authHandle,
+	memoAuthHandle,
+	securityHandle
+);

@@ -34,7 +34,7 @@ export const POST: RequestHandler = async ({ params, request, locals, platform }
 		return json({ data });
 	} catch (error) {
 		if (error instanceof OpError) return fail(error.status, error.message);
-		serverLog.error('api/data', `${params.op} failed`, String(error));
+		serverLog.error('api/data', `${params.op} failed`, error);
 		return fail(500, `${params.op} failed`);
 	}
 };

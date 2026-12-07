@@ -29,9 +29,9 @@ describe('call', () => {
 	});
 
 	it('throws the server message with its status', async () => {
-		respond(400, { error: 'Invalid input: limit Too big' });
-		await expect(call('getLogs', { limit: 1 })).rejects.toMatchObject({
-			message: 'Invalid input: limit Too big',
+		respond(400, { error: 'Invalid input: boardId Invalid UUID' });
+		await expect(call('poll', {})).rejects.toMatchObject({
+			message: 'Invalid input: boardId Invalid UUID',
 			status: 400
 		});
 	});

@@ -1,6 +1,6 @@
 /** @file src/lib/api/call.ts */
-// The browser's way to the data API: call('getLogs', { limit: 50 }) posts to
-// /api/data/getLogs with the session cookie. Types come from the server registry.
+// The browser's way to the data API: call('getBoards', {}) posts to
+// /api/data/getBoards with the session cookie. Types come from the server registry.
 import type { z } from 'zod';
 import type { Ops, OpName } from '$lib/server/ops';
 import type { Results } from '$lib/server/ops/results';

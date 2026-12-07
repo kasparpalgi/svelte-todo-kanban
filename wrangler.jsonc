@@ -11,9 +11,10 @@
 		"directory": ".svelte-kit/cloudflare"
 	},
 	"observability": { "enabled": true },
-	// Read at runtime by $env/dynamic/public (push subscribe, #276). Public by design; the
+	// Read at runtime by $env/dynamic/public (push subscribe, #276; Sentry #279: org todzz,
+	// project todzz-app on our own Sentry, the `.eu` host). Public by design; the
 	// private half is the VAPID_PRIVATE_KEY secret. Not in a deploy-time env: that never reached the Worker.
-	"vars": { "PUBLIC_VAPID_PUBLIC_KEY": "BOrSV4xMQFX0LS_G5MWXGzX_3qmVcigMKk6TRgvOA5Th1nvlKLtr4Fn3uQc00Mz6nlINmMcYZZajp58Wax-SpUI" },
+	"vars": { "PUBLIC_VAPID_PUBLIC_KEY": "BOrSV4xMQFX0LS_G5MWXGzX_3qmVcigMKk6TRgvOA5Th1nvlKLtr4Fn3uQc00Mz6nlINmMcYZZajp58Wax-SpUI", "PUBLIC_SENTRY_DSN": "https://14d8594910ed6e097777be453f681d8d@sentry.servicehost.eu/14" },
 	// Production domains (#254). The apex 307s to www in a zone Redirect Rule, before the Worker.
 	"routes": [
 		{ "pattern": "www.todzz.eu", "custom_domain": true },
@@ -42,7 +43,7 @@
 			// Worker (it did for ~1 min on 2026-11-17, #256). Staging is on workers.dev.
 			"routes": [],
 			// vars are not inherited by an env
-			"vars": { "PUBLIC_VAPID_PUBLIC_KEY": "BOrSV4xMQFX0LS_G5MWXGzX_3qmVcigMKk6TRgvOA5Th1nvlKLtr4Fn3uQc00Mz6nlINmMcYZZajp58Wax-SpUI" },
+			"vars": { "PUBLIC_VAPID_PUBLIC_KEY": "BOrSV4xMQFX0LS_G5MWXGzX_3qmVcigMKk6TRgvOA5Th1nvlKLtr4Fn3uQc00Mz6nlINmMcYZZajp58Wax-SpUI", "PUBLIC_SENTRY_DSN": "https://14d8594910ed6e097777be453f681d8d@sentry.servicehost.eu/14" },
 			// Not inherited from the top level, like every binding.
 			"durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
 			"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],

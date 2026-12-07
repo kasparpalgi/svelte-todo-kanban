@@ -15,7 +15,6 @@ import { assignUser, subscribeToTodo, unassignUser, unsubscribeFromTodo } from '
 import { createComment, deleteComment, getComments, updateComment } from './comments';
 import { createLabel, deleteLabel, updateLabel } from './labels';
 import { createList, deleteList, getLists, updateList } from './lists';
-import { createLog, getLogs } from './logs';
 import { getBoardMembers, removeBoardMember, updateBoardMember } from './members';
 import { deleteNotification, getNotifications, markNotificationsRead } from './notifications';
 import { createExpense, deleteExpense, getExpenses } from './expenses';
@@ -60,8 +59,6 @@ import { disconnectIntegration, getBoardPeople, getMe, updateMe } from './users'
 import { createTodo, deleteTodo, getTodo, getTodos, searchTodos, updateTodo } from './todos';
 
 export const ops = {
-	createLog,
-	getLogs,
 	poll,
 	getBoards,
 	getBoard,

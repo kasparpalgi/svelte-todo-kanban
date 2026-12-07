@@ -26,7 +26,7 @@ describe('onlyReads', () => {
 	});
 
 	it('stops every write', () => {
-		for (const op of ['createTodo', 'updateTodo', 'createLog', 'markNotificationsRead']) {
+		for (const op of ['createTodo', 'updateTodo', 'createComment', 'markNotificationsRead']) {
 			expect(onlyReads('POST', `/api/data/${op}`)).toBe(false);
 		}
 		expect(onlyReads('POST', '/api/runner/claimCard')).toBe(false);

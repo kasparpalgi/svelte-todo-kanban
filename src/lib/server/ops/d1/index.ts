@@ -6,8 +6,6 @@ import type { D1Runs } from './types';
 type Loaders = { [K in keyof D1Runs]: () => Promise<NonNullable<D1Runs[K]>> };
 
 export const d1Loaders: Loaders = {
-	createLog: () => import('./logs').then((m) => m.createLog),
-	getLogs: () => import('./logs').then((m) => m.getLogs),
 	poll: () => import('./poll').then((m) => m.poll),
 	getBoards: () => import('./boards').then((m) => m.getBoards),
 	getBoard: () => import('./boards').then((m) => m.getBoard),

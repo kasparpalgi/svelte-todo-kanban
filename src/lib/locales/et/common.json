@@ -1039,5 +1039,18 @@
   },
   "voice_input": {
     "downloading_model": "Kõnemudeli allalaadimine (ainult esimesel korral)"
+  },
+  "logs": {
+    "title": "Logid",
+    "subtitle": "Selle vahekaardi logi alates avamisest. Vead ja hoiatused lähevad ka Sentrysse.",
+    "all_levels": "Kõik tasemed",
+    "level": "Tase",
+    "component": "Komponent",
+    "search": "Otsi teadetest",
+    "export": "Ekspordi",
+    "clear": "Tühjenda",
+    "empty": "Sobivaid logisid pole.",
+    "data": "Andmed",
+    "count": "{{count}} / {{total}}"
   }
 }

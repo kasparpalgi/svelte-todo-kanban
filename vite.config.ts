@@ -36,6 +36,8 @@ function buildSwBeforePwa(): Plugin {
 }
 
 export default defineConfig({
+	// Sentry (#279) sends errors and logs only: strip the SDK's tracing and debug code.
+	define: { __SENTRY_TRACING__: false, __SENTRY_DEBUG__: false },
 	plugins: [
 		tailwindcss(),
 		sveltekit(),

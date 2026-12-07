@@ -2,29 +2,25 @@
 import { browser } from '$app/environment';
 import { dev } from '$app/environment';
 import type { LogEntry } from '$lib/types/common';
-import { call } from '$lib/api/call';
 import { LOGGING_CONFIG } from '$lib/config/logging';
 
-// A log the server did not take is re-queued and retried with a growing delay,
-// at most this many times — a dead database must not keep every tab retrying (#209).
-const MAX_FLUSH_ATTEMPTS = 5;
-const RETRY_DELAY_MS = 30_000;
-// The createLog op takes at most this many logs per request.
-const MAX_BATCH = 50;
-// Saved logs per tab: the same message at most once a minute and 100 an hour, so a
-// client bug in a loop cannot flood the logs table (11,097 rows on the worst day, #227).
+// Warnings and errors go to Sentry (#279); every level stays in this tab's memory for the
+// /logs page and the console. Reported logs per tab: the same message at most once a
+// minute and 100 an hour, so a client bug in a loop cannot flood Sentry (as it once did
+// the old D1 logs table: 11,097 rows on the worst day, #227).
 const SAME_MESSAGE_MS = 60_000;
 const MAX_SAVED_PER_HOUR = 100;
 const HOUR_MS = 60 * 60 * 1000;
+
+// Imported on first use: $lib/sentry reads the env modules, which many store tests mock away.
+let sentryModule: Promise<typeof import('$lib/sentry')> | undefined;
+const sentry = () => (sentryModule ??= import('$lib/sentry'));
 
 function createLoggingStore() {
 	const state = $state({
 		logs: [] as LogEntry[],
 		maxLogs: LOGGING_CONFIG.maxInMemoryLogs,
 		enabledLevels: new Set(['info', 'warn', 'error']) as Set<LogEntry['level']>,
-		pendingLogs: [] as LogEntry[],
-		flushTimeout: null as ReturnType<typeof setTimeout> | null,
-		isFlushingInProgress: false,
 		userId: null as string | null,
 		sessionId: browser ? crypto.randomUUID() : null,
 		// Performance monitoring
@@ -33,9 +29,7 @@ function createLoggingStore() {
 			errorCount: 0,
 			warnCount: 0,
 			avgResponseTime: 0,
-			slowOperations: [] as { operation: string; duration: number; timestamp: Date }[],
-			flushSuccessCount: 0,
-			flushFailureCount: 0
+			slowOperations: [] as { operation: string; duration: number; timestamp: Date }[]
 		},
 		// Log sampling configuration (for high-volume events)
 		sampling: {
@@ -47,8 +41,6 @@ function createLoggingStore() {
 		rateLimiter: {} as Record<string, { count: number; resetTime: number }>
 	});
 
-	const BATCH_SIZE = LOGGING_CONFIG.batchSize;
-	const BATCH_TIMEOUT = LOGGING_CONFIG.batchTimeout;
 	const RATE_LIMIT_WINDOW = LOGGING_CONFIG.rateLimitWindow;
 	const RATE_LIMIT_MAX = LOGGING_CONFIG.rateLimitMax;
 
@@ -57,7 +49,7 @@ function createLoggingStore() {
 	const lastSaved = new Map<string, number>();
 	let savedThisHour = { count: 0, since: 0 };
 
-	/** Only warnings and errors are saved, within the per-tab cap above. */
+	/** Only warnings and errors are reported, within the per-tab cap above. */
 	function shouldSave({ level, component, message }: LogEntry): boolean {
 		if (level !== 'error' && level !== 'warn') return false;
 		const now = Date.now();
@@ -72,71 +64,6 @@ function createLoggingStore() {
 		savedThisHour.count++;
 		lastSaved.set(key, now);
 		return true;
-	}
-
-	function toInput(log: LogEntry) {
-		return {
-			timestamp: log.timestamp.toISOString(),
-			level: log.level,
-			component: log.component,
-			message: log.message,
-			data: log.data ? JSON.stringify(log.data) : null,
-			session_id: state.sessionId,
-			user_agent: log.userAgent,
-			url: log.url
-		};
-	}
-
-	async function flushLogs() {
-		if (!browser || state.pendingLogs.length === 0) return;
-		if (state.isFlushingInProgress) return;
-
-		state.isFlushingInProgress = true;
-		if (state.flushTimeout) {
-			clearTimeout(state.flushTimeout);
-			state.flushTimeout = null;
-		}
-		const batch = state.pendingLogs.slice(0, MAX_BATCH);
-		state.pendingLogs = state.pendingLogs.slice(MAX_BATCH);
-		let retry: LogEntry[] = [];
-
-		try {
-			await call('createLog', { logs: batch.map(toInput) });
-			state.performanceMetrics.flushSuccessCount++;
-		} catch (error) {
-			state.performanceMetrics.flushFailureCount++;
-			if (dev) console.error('[LoggingStore] Failed to save logs to database', error);
-
-			// Signed out, or input the server refuses: retrying cannot help.
-			const { name, status = 0 } = error as { name?: string; status?: number };
-			const permanent = name === 'AuthenticationError' || (status >= 400 && status < 500);
-			if (!dev && !permanent) {
-				retry = batch
-					.map((log) => ({ ...log, attempts: (log.attempts ?? 0) + 1 }))
-					.filter((log) => log.attempts < MAX_FLUSH_ATTEMPTS);
-			}
-		} finally {
-			state.isFlushingInProgress = false;
-			if (retry.length > 0) {
-				state.pendingLogs.push(...retry);
-				const attempts = Math.max(...retry.map((log) => log.attempts ?? 1));
-				scheduleBatchFlush(RETRY_DELAY_MS * attempts);
-			} else if (state.pendingLogs.length > 0) {
-				scheduleBatchFlush();
-			}
-		}
-	}
-
-	function scheduleBatchFlush(delay: number = BATCH_TIMEOUT) {
-		if (!browser) return;
-
-		if (state.flushTimeout) {
-			clearTimeout(state.flushTimeout);
-		}
-
-		state.flushTimeout = setTimeout(() => {
-			flushLogs();
-		}, delay);
 	}
 
 	function shouldSample(component: string, level: LogEntry['level']): boolean {
@@ -210,14 +137,7 @@ function createLoggingStore() {
 			state.logs.splice(state.maxLogs);
 		}
 
-		if (shouldSave(entry)) {
-			state.pendingLogs.push(entry);
-			if (state.pendingLogs.length >= BATCH_SIZE) {
-				flushLogs();
-			} else {
-				scheduleBatchFlush();
-			}
-		}
+		if (shouldSave(entry)) void sentry().then((s) => s.reportLog(entry, data));
 
 		if (dev || level === 'error' || level === 'warn') {
 			const consoleMessage = `[${component}] ${message}`;
@@ -454,7 +374,6 @@ function createLoggingStore() {
 		exportLogs,
 		setLogLevel,
 		setUserId,
-		flushLogs,
 		trackPerformance,
 		measureAsync,
 		measureSync,

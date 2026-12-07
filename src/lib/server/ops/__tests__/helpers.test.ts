@@ -4,7 +4,6 @@
 import { describe, it, expect } from 'vitest';
 import { cardActivity } from '../cardActivity';
 import { updateBoard } from '../boards';
-import { createLog } from '../logs';
 import { updateTodo } from '../todos';
 import { mergeSettings, redact, updateMe } from '../users';
 
@@ -19,14 +18,6 @@ describe('input schemas', () => {
 	it('updateMe refuses email and plan columns', () => {
 		expect(() => updateMe.input.parse({ set: { email: 'x@y.z' } })).toThrow();
 		expect(() => updateMe.input.parse({ set: { plan: 'pro' } })).toThrow();
-	});
-
-	it('createLog cuts long text but refuses empty and oversized batches', () => {
-		const log = { level: 'info', component: 'c', message: 'm' };
-		const cut = createLog.input.parse({ logs: [{ ...log, message: 'x'.repeat(5_000) }] });
-		expect(cut.logs[0].message).toHaveLength(2_000);
-		expect(createLog.input.safeParse({ logs: [] }).success).toBe(false);
-		expect(createLog.input.safeParse({ logs: Array(51).fill(log) }).success).toBe(false);
 	});
 });
 
