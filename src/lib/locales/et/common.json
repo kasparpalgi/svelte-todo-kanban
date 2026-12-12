@@ -670,7 +670,11 @@
     "auto_saving": "Salvestamine…",
     "calendar_event_failed": "Google kalendrisse lisamine ebaõnnestus",
     "include_time": "Lisa kellaaeg",
-    "task_file_notice": "Seotud ülesandefail"
+    "task_file_notice": "Seotud ülesandefail",
+    "attach_images_hint": "või lohista / kleebi (Ctrl+V) pildid · kuni 5 MB",
+    "image_attached": "Pilt lisatud",
+    "image_upload_failed": "Pildi üleslaadimine ebaõnnestus",
+    "image_uploading": "Pilti laaditakse üles…"
   },
   "labels": {
     "labels": "Sildid",

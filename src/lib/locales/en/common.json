@@ -670,7 +670,11 @@
     "auto_saving": "Saving…",
     "calendar_event_failed": "Failed to add to Google Calendar",
     "include_time": "Include time",
-    "task_file_notice": "Linked task file"
+    "task_file_notice": "Linked task file",
+    "attach_images_hint": "or drop / paste (Ctrl+V) images · max 5 MB",
+    "image_attached": "Image attached",
+    "image_upload_failed": "Image upload failed",
+    "image_uploading": "Uploading image…"
   },
   "labels": {
     "labels": "Labels",

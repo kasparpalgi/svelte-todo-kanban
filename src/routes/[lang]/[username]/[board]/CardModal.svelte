@@ -78,12 +78,18 @@
 		}
 	}
 
+	/** Ctrl/Cmd+Enter or Ctrl/Cmd+S: save the card and close it. */
+	function isSaveShortcut(e: KeyboardEvent) {
+		return (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'Enter' || e.code === 'KeyS');
+	}
+
 	async function handleKeydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
 			closeModal();
-		} else if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-			event.preventDefault();
-			await handleSave();
+		} else if (isSaveShortcut(event)) {
+			event.preventDefault(); // not the browser's "Save page as"
+			if (canEdit) await handleSave();
+			else closeModal();
 		}
 	}
 </script>
@@ -109,8 +115,8 @@
 			class="mx-auto max-w-4xl"
 			onclick={(e) => e.stopPropagation()}
 			onkeydown={(e) => {
-				// Stop propagation except Esc & Ctrl+Enter (modal's main keydown will handle)
-				if (e.key !== 'Escape' && !(e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
+				// Stop propagation except Esc & the save shortcuts (modal's main keydown will handle)
+				if (e.key !== 'Escape' && !isSaveShortcut(e)) {
 					e.stopPropagation();
 				}
 			}}

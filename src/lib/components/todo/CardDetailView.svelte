@@ -7,7 +7,6 @@
 	import { todosStore } from '$lib/stores/todos.svelte';
 	import { listsStore } from '$lib/stores/listsBoards.svelte';
 	import { userStore } from '$lib/stores/user.svelte';
-	import { upgradeStore } from '$lib/stores/upgrade.svelte';
 	import { displayMessage } from '$lib/stores/errorSuccess.svelte';
 	import { todoEditSchema, getPriorityColor, getPriorityLabel } from '$lib/utils/cardHelpers';
 	import { machinesFor, pinnedMachine } from '$lib/utils/agentMachine';
@@ -99,7 +98,6 @@
 	let validationErrors = $state<Record<string, string>>({});
 	let isSubmitting = $state(false);
 	let editor: Readable<Editor> | null = $state(null);
-	let imageManager = $state<CardImageManager>();
 
 	let hasUnsavedChanges = $state(false);
 	let fieldsInitialized = $state(false);
@@ -311,37 +309,9 @@
 				}
 			}
 
-			// New image uploads happen on explicit save only, to avoid re-uploading
-			// mid-typing every time an auto-save fires.
-			const newImages = isAuto ? [] : imageManager?.getNewImages() || [];
-			if (newImages.length > 0 && todo) {
-				try {
-					const uploadPromises = newImages.map(async (img) => {
-						const formData = new FormData();
-						formData.append('file', img.file!);
-						const response = await fetch('/api/upload', {
-							method: 'POST',
-							body: formData
-						});
-						const uploadResult = await response.json();
-						if (uploadResult.success && todo) {
-							return await todosStore.createUpload(todo.id, uploadResult.url);
-						} else {
-							if (uploadResult.upsell) upgradeStore.trigger(uploadResult.upsell);
-							throw new Error(uploadResult.error || 'Upload failed');
-						}
-					});
-					await Promise.all(uploadPromises);
-					displayMessage($t('card.card_and_images_updated'), 2000, true);
-				} catch (error) {
-					displayMessage($t('card.card_saved_upload_failed'));
-					console.error('Upload error:', error);
-				}
-			} else if (!isAuto) {
-				displayMessage($t('card.card_updated'), 1500, true);
-			}
-
+			// Images are stored as soon as they are added (CardImageManager), not here.
 			if (!isAuto) {
+				displayMessage($t('card.card_updated'), 1500, true);
 				setTimeout(() => onClose(), 300);
 			}
 		} catch (error) {
@@ -728,7 +698,6 @@
 		{/if}
 
 		<CardImageManager
-			bind:this={imageManager}
 			todoId={todo.id}
 			initialImages={todo.uploads?.map((upload) => ({
 				id: upload.id,

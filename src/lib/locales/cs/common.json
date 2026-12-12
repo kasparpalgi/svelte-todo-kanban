@@ -590,7 +590,11 @@
     "auto_saving": "Ukládání…",
     "calendar_event_failed": "Nepodařilo se přidat do Google Calendar",
     "include_time": "Zahrnout čas",
-    "task_file_notice": "Propojený soubor úkolu"
+    "task_file_notice": "Propojený soubor úkolu",
+    "attach_images_hint": "nebo přetáhněte / vložte (Ctrl+V) obrázky · max 5 MB",
+    "image_attached": "Obrázek připojen",
+    "image_upload_failed": "Nahrání obrázku se nezdařilo",
+    "image_uploading": "Nahrávání obrázku…"
   },
   "labels": {
     "labels": "Štítky",
