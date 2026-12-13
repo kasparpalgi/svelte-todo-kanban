@@ -18,6 +18,7 @@ export type RunnerResults = {
 	comments: G.RunnerCommentsQuery['comments'];
 	createComment: Row<G.RunnerCreateCommentMutation['insert_comments_one']>;
 	updateComment: Row<G.RunnerUpdateCommentMutation['update_comments_by_pk']>;
+	deleteComment: { deleted: boolean };
 	uploads: G.RunnerUploadsQuery['uploads'];
 	pricing: G.RunnerPricingQuery['claude_model_pricing'];
 	upsertPricing: { affected: number };
@@ -26,6 +27,8 @@ export type RunnerResults = {
 	hostedCards: {
 		lists: { id: string; name: string }[];
 		agentList: string | null;
+		/** The board's owner: the runner writes as them, as it does on any board. */
+		userId: string;
 		cards: {
 			id: string;
 			title: string;
@@ -33,9 +36,13 @@ export type RunnerResults = {
 			list_id: string | null;
 			task_file_path: string | null;
 			github_issue_number: number | null;
+			github_url: string | null;
+			agent_machine: string | null;
 			slug: string;
 			/** The task file, for a card in the agent list; null elsewhere. */
 			body: string | null;
+			/** What people said, oldest first, on a card with an issue: mirrored both ways. */
+			comments: { id: string; content: string; github_comment_id: number | null }[];
 		}[];
 	} | null;
 };

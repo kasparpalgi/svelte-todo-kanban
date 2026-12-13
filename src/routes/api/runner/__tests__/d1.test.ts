@@ -124,6 +124,27 @@ describe('runner ops on D1', () => {
 		expect((await post('updateComment', { id: C2, content: 'x' })).status).toBe(404);
 	});
 
+	it('links a comment to its issue comment, and deletes one', async () => {
+		const a = await post('createComment', {
+			todoId: C1,
+			userId: U,
+			content: 'from gitea',
+			github_comment_id: 7
+		});
+		const b = await post('createComment', { todoId: C1, userId: U, content: 'mine' });
+		expect(await post('updateComment', { id: b.id, github_comment_id: 8 })).toEqual({ id: b.id });
+		const linked = sqlite
+			.prepare(`SELECT content, github_comment_id FROM comments ORDER BY github_comment_id`)
+			.all();
+		expect(linked).toEqual([
+			{ content: 'from gitea', github_comment_id: 7 },
+			{ content: 'mine', github_comment_id: 8 }
+		]);
+		expect((await post('updateComment', { id: b.id })).status).toBe(400);
+		expect(await post('deleteComment', { id: a.id })).toEqual({ deleted: true });
+		expect(await post('deleteComment', { id: a.id })).toEqual({ deleted: false });
+	});
+
 	it('upserts prices and usage on their keys', async () => {
 		const price = { input_per_mtok: 3, output_per_mtok: 15, cache_write_per_mtok: 3.75 };
 		const rows = Array.from({ length: 30 }, (_, i) => ({
@@ -215,9 +236,19 @@ describe('runner ops on D1', () => {
 			INSERT INTO todos (id, user_id, list_id, title, alias, content, created_at, completed_at) VALUES
 				('t1', '${U}', 'gl1', 'Fix the login', 'fix', '<p>Broken</p>', '2026-01-01T00:00:00.000Z', NULL),
 				('t2', '${U}', 'gl2', 'Add dark mode', 'dark', 'Make it dark', '2026-01-02T00:00:00.000Z', NULL),
-				('t3', '${U}', 'gl2', 'Old', 'old', NULL, '2026-01-03T00:00:00.000Z', '2026-01-04');`);
+				('t3', '${U}', 'gl2', 'Old', 'old', NULL, '2026-01-03T00:00:00.000Z', '2026-01-04');
+			UPDATE todos SET github_issue_number = 4, github_url = 'https://git.example.com/acme/app/issues/4' WHERE id = 't1';
+			INSERT INTO comments (id, todo_id, user_id, content, github_comment_id) VALUES
+				('k1', 't1', '${U}', 'Seen it', 31),
+				('k2', 't1', '${U}', '▶ Running on mac since 10:00', NULL);`);
 		const got = await post('hostedCards', { repo: 'GIT.example.com/acme/app' });
 		expect(got.agentList).toBe('gl2');
+		expect(got.userId).toBe(U);
+		expect(got.cards[0].comments).toEqual([
+			{ id: 'k1', content: 'Seen it', github_comment_id: 31 }
+		]);
+		expect(got.cards[0].github_url).toBe('https://git.example.com/acme/app/issues/4');
+		expect(got.cards[1].comments).toEqual([]);
 		expect(got.lists.map((l: { name: string }) => l.name)).toEqual(['Backlog', 'TODO']);
 		expect(got.cards.map((c: { id: string }) => c.id)).toEqual(['t1', 't2']);
 		expect(got.cards[0]).toMatchObject({ text: 'Broken', slug: 'fixTheLogin', body: null });

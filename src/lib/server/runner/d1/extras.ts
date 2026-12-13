@@ -36,25 +36,47 @@ export const createComment: RunnerD1Run<'createComment'> = async (ctx, input) =>
 	const { d1 } = ctx;
 	const id = crypto.randomUUID();
 	const [, stamped] = await d1.batch([
-		d1
-			.insert(commentTable)
-			.values({ id, todo_id: input.todoId, user_id: input.userId, content: input.content }),
+		d1.insert(commentTable).values({
+			id,
+			todo_id: input.todoId,
+			user_id: input.userId,
+			content: input.content,
+			...(input.github_comment_id && {
+				github_comment_id: input.github_comment_id,
+				github_synced_at: new Date().toISOString()
+			})
+		}),
 		stampCard(d1, input.todoId)
 	]);
 	tell(ctx, stamped);
 	return { id };
 };
 
-export const updateComment: RunnerD1Run<'updateComment'> = async (ctx, { id, content }) => {
+export const updateComment: RunnerD1Run<'updateComment'> = async (ctx, input) => {
 	const { d1 } = ctx;
+	const { id, content, github_comment_id } = input;
+	const at = new Date().toISOString();
 	const [row] = await d1
 		.update(commentTable)
-		.set({ content, updated_at: new Date().toISOString() })
+		.set({
+			...(content !== undefined && { content, updated_at: at }),
+			...(github_comment_id !== undefined && { github_comment_id, github_synced_at: at })
+		})
 		.where(eq(commentTable.id, id))
 		.returning({ id: commentTable.id, todo_id: commentTable.todo_id });
 	if (!row) throw new OpError(404, 'Comment not found');
 	tell(ctx, await stampCard(d1, row.todo_id));
 	return { id: row.id };
+};
+
+export const deleteComment: RunnerD1Run<'deleteComment'> = async (ctx, { id }) => {
+	const { d1 } = ctx;
+	const [row] = await d1
+		.delete(commentTable)
+		.where(eq(commentTable.id, id))
+		.returning({ todo_id: commentTable.todo_id });
+	if (row) tell(ctx, await stampCard(d1, row.todo_id));
+	return { deleted: !!row };
 };
 
 export const uploads: RunnerD1Run<'uploads'> = async ({ d1 }, { todoId }) =>

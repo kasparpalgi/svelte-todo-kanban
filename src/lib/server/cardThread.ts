@@ -30,6 +30,9 @@ const NOTE = new RegExp(
 	`^(Task file (ready|back to draft):|Could not (write|unqueue) the task file|✅ \\*\\*Task complete\\*\\*)|${RUNNER_STATUS.source}`
 );
 
+/** True for a comment the board or the runner wrote about the file, not a person. */
+export const isNote = (content: string) => NOTE.test(toText(content));
+
 const HEADING = '## Card comments';
 
 /** `2026-11-07T14:05:09.123+00:00` → `2026-11-07 14:05` */

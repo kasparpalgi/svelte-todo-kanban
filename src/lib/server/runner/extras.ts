@@ -16,14 +16,29 @@ export const comments = defineOp({
 	input: z.object({ todoId: id, userId: id.optional(), content: body.optional() })
 });
 
+/** A Gitea issue comment's id (klarity-claude-kit#50): the runner links the two copies. */
+const issueComment = z.number().int().positive();
+
 export const createComment = defineOp({
 	auth: 'public',
-	input: z.object({ todoId: id, userId: id, content: body })
+	input: z.object({
+		todoId: id,
+		userId: id,
+		content: body,
+		github_comment_id: issueComment.optional()
+	})
 });
 
 export const updateComment = defineOp({
 	auth: 'public',
-	input: z.object({ id, content: body })
+	input: z
+		.object({ id, content: body.optional(), github_comment_id: issueComment.optional() })
+		.refine((i) => i.content !== undefined || i.github_comment_id !== undefined, 'nothing to set')
+});
+
+export const deleteComment = defineOp({
+	auth: 'public',
+	input: z.object({ id })
 });
 
 export const uploads = defineOp({
