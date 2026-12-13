@@ -35,6 +35,7 @@
 	import type { Readable } from 'svelte/store';
 	import type { Editor } from 'svelte-tiptap';
 	import type { DateValue } from '@internationalized/date';
+	import { fileUrl } from '$lib/utils/forge';
 	import type {
 		CardDetailViewProps,
 		Priority,
@@ -52,8 +53,7 @@
 		if (!filePath || !github) return null;
 		try {
 			const gh = typeof github === 'string' ? JSON.parse(github) : github;
-			const fullName = gh?.full_name ?? `${gh?.owner}/${gh?.repo}`;
-			return `https://github.com/${fullName}/blob/main/${filePath}`;
+			return fileUrl(gh?.full_name ?? `${gh?.owner}/${gh?.repo}`, filePath);
 		} catch {
 			return null;
 		}

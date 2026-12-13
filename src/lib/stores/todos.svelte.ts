@@ -6,6 +6,7 @@ import { browser } from '$app/environment';
 import type { BoardTodo, StoreResult, TodosState } from '$lib/types/todo';
 import { todoFilteringStore } from './todoFiltering.svelte';
 import { listsStore } from './listsBoards.svelte';
+import { githubOnly } from '$lib/utils/forge';
 import { loggingStore } from './logging.svelte';
 
 type CardSet = OpInput<'updateTodo'>['set'];
@@ -198,7 +199,7 @@ function createTodosStore() {
 	 * Non-blocking: errors are logged but don't fail the todo update
 	 */
 	async function syncTodoToGithub(todo: BoardTodo, updates: any, originalTodo: BoardTodo) {
-		const boardGithub = listsStore.boardById(todo.list?.board?.id)?.github;
+		const boardGithub = githubOnly(listsStore.boardById(todo.list?.board?.id)?.github);
 		if (!boardGithub || !todo.github_issue_number) {
 			return; // Board not connected or todo not linked to issue
 		}
@@ -448,7 +449,7 @@ function createTodosStore() {
 				// Written last, and only once the issue exists: the issue number is the task
 				// file's number, so a draft created first would be numbered wrong.
 				// Only write draft file if GitHub integration is enabled AND the user didn't opt out.
-				const boardGithub = listsStore.boardById(newTodo.list?.board?.id)?.github;
+				const boardGithub = githubOnly(listsStore.boardById(newTodo.list?.board?.id)?.github);
 				if (createGithubIssue && boardGithub && newTodo.id) {
 					fetch('/api/github/write-draft-file', {
 						method: 'POST',
@@ -720,7 +721,7 @@ function createTodosStore() {
 		const todo = state.todos.find((t) => t.id === id);
 		const githubIssueNumber = (todo as any)?.github_issue_number;
 		const githubIssueId = (todo as any)?.github_issue_id;
-		const boardGithub = listsStore.boardById(todo?.list?.board?.id)?.github;
+		const boardGithub = githubOnly(listsStore.boardById(todo?.list?.board?.id)?.github);
 
 		try {
 			const { deleted } = await trackWrite(call('deleteTodo', { id }));

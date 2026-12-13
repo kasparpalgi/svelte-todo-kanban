@@ -42,6 +42,7 @@
 	import { actionState } from '$lib/stores/states.svelte';
 	import { userStore } from '$lib/stores/user.svelte';
 	import GithubRepoSelector from './GithubRepoSelector.svelte';
+	import { isHostedRepo } from '$lib/utils/forge';
 	import BoardMembers from './BoardMembers.svelte';
 	import BoardVisibilitySettings from './BoardVisibilitySettings.svelte';
 	import BoardCustomizer from './BoardCustomizer.svelte';
@@ -81,6 +82,7 @@
 
 		try {
 			const githubData = typeof github === 'string' ? JSON.parse(github) : github;
+			if (githubData.host && githubData.full_name) return githubData.full_name;
 			if (githubData.owner && githubData.repo) {
 				return `${githubData.owner}/${githubData.repo}`;
 			}
@@ -190,7 +192,10 @@
 		if (!selectedBoardForGithub) return;
 
 		let githubData: string | null = null;
-		if (repo) {
+		if (repo && isHostedRepo(repo)) {
+			const [host, owner, repoName] = repo.split('/');
+			githubData = JSON.stringify({ host, owner, repo: repoName, full_name: repo });
+		} else if (repo) {
 			const [owner, repoName] = repo.split('/');
 			githubData = JSON.stringify({ owner, repo: repoName, full_name: repo });
 		}

@@ -205,4 +205,24 @@ describe('runner ops on D1', () => {
 		expect(await post('uploads', { todoId: C1 })).toEqual([{ url: 'https://cdn/shot.png' }]);
 		expect((await send('nope')).status).toBe(404);
 	});
+
+	it('hands a hosted board its open cards, the agent list one with its task file', async () => {
+		sqlite.exec(`
+			INSERT INTO boards (id, user_id, name, alias, github_repo, settings) VALUES
+				('g', '${U}', 'Gitea', 'gitea', 'git.example.com/acme/app', '{"agent_list_id":"gl2"}');
+			INSERT INTO lists (id, board_id, name, sort_order) VALUES
+				('gl1', 'g', 'Backlog', 1), ('gl2', 'g', 'TODO', 2);
+			INSERT INTO todos (id, user_id, list_id, title, alias, content, created_at, completed_at) VALUES
+				('t1', '${U}', 'gl1', 'Fix the login', 'fix', '<p>Broken</p>', '2026-01-01T00:00:00.000Z', NULL),
+				('t2', '${U}', 'gl2', 'Add dark mode', 'dark', 'Make it dark', '2026-01-02T00:00:00.000Z', NULL),
+				('t3', '${U}', 'gl2', 'Old', 'old', NULL, '2026-01-03T00:00:00.000Z', '2026-01-04');`);
+		const got = await post('hostedCards', { repo: 'GIT.example.com/acme/app' });
+		expect(got.agentList).toBe('gl2');
+		expect(got.lists.map((l: { name: string }) => l.name)).toEqual(['Backlog', 'TODO']);
+		expect(got.cards.map((c: { id: string }) => c.id)).toEqual(['t1', 't2']);
+		expect(got.cards[0]).toMatchObject({ text: 'Broken', slug: 'fixTheLogin', body: null });
+		expect(got.cards[1].body).toContain('# Add dark mode');
+		expect(got.cards[1].body).toContain('Make it dark');
+		expect(await post('hostedCards', { repo: 'nope/x/y' })).toBeNull();
+	});
 });

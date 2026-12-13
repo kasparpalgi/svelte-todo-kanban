@@ -3,6 +3,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { D1 } from '$lib/server/db';
 import { boards } from '$lib/server/db/schema';
+import { isHostedRepo } from '$lib/utils/forge';
 
 const userFields = { id: true, name: true, username: true, email: true, image: true } as const;
 
@@ -44,6 +45,10 @@ const withFields = {
 /** `boards.github` as the client reads it: JSON text built from `github_repo`. */
 export function githubJson(repo: string | null) {
 	if (!repo) return null;
+	if (isHostedRepo(repo)) {
+		const [host, owner, name] = repo.split('/');
+		return JSON.stringify({ host, owner, repo: name, full_name: repo });
+	}
 	const [owner, ...rest] = repo.split('/');
 	return JSON.stringify({ owner, repo: rest.join('/'), full_name: repo });
 }

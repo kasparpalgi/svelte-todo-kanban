@@ -9,6 +9,7 @@ import { requireCard, written } from '$lib/server/ops/d1/cardAccess';
 import { githubJson } from '$lib/server/ops/d1/boardRows';
 import { OpError, type UserCtx } from '$lib/server/ops/op';
 import { callOp } from '$lib/server/ops/run';
+import { isGithubRepo } from '$lib/utils/forge';
 
 /** The card as the task-file and issue routes use it. `board.github` is the JSON text. */
 export type GithubCard = {
@@ -77,7 +78,12 @@ export async function githubCard(ctx: UserCtx, todoId: string): Promise<GithubCa
 		list: list && {
 			id: list.id,
 			board: board
-				? { id: board.id, github: githubJson(board.github_repo), settings: board.settings }
+				? {
+						id: board.id,
+						// A Gitea board is the runner's to write to: to these routes it has no GitHub repo.
+						github: isGithubRepo(board.github_repo) ? githubJson(board.github_repo) : null,
+						settings: board.settings
+					}
 				: null
 		}
 	};

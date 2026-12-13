@@ -17,6 +17,7 @@
 	import githubLogo from '$lib/assets/github.svg';
 	import type { GithubRepoSelectorProps } from '$lib/types/listBoard';
 	import WebhookManager from '$lib/components/github/WebhookManager.svelte';
+	import { hostedRepo } from '$lib/utils/forge';
 
 	let {
 		open = $bindable(),
@@ -29,6 +30,9 @@
 	let loading = $state(false);
 	let error = $state<string | null>(null);
 	let searchQuery = $state('');
+	// Gitea and other hosts have no list to pick from: the repo's URL is pasted instead.
+	let hostedUrl = $state('');
+	const hosted = $derived(hostedRepo(hostedUrl));
 
 	const filteredRepos = $derived(
 		repos.filter((repo) => repo.full_name.toLowerCase().includes(searchQuery.toLowerCase()))
@@ -93,7 +97,7 @@
 					<p class="font-medium">{currentRepo}</p>
 				</div>
 
-				{#if boardId && currentRepo.includes('/')}
+				{#if boardId && currentRepo.includes('/') && !currentRepo.includes('"host"')}
 					{@const [owner, repo] = currentRepo.split('/')}
 					<WebhookManager {owner} {repo} />
 				{/if}
@@ -155,6 +159,17 @@
 					>{after}
 				</p>
 			{/if}
+
+			<div class="space-y-2 border-t pt-3">
+				<p class="text-sm font-medium">{$t('github.hosted_repo')}</p>
+				<div class="flex gap-2">
+					<Input bind:value={hostedUrl} placeholder="https://gitea.example.com/owner/repo" />
+					<Button disabled={!hosted} onclick={() => hosted && handleSelect(hosted)}>
+						{$t('github.hosted_connect')}
+					</Button>
+				</div>
+				<p class="text-xs text-muted-foreground">{$t('github.hosted_hint')}</p>
+			</div>
 		</div>
 
 		<DialogFooter class="gap-2">

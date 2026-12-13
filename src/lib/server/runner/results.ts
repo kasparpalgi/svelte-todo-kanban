@@ -23,4 +23,19 @@ export type RunnerResults = {
 	upsertPricing: { affected: number };
 	recordUsage: Row<G.RunnerUpsertUsageMutation['insert_claude_usage_one']>;
 	usage: G.RunnerUsageQuery['claude_usage'];
+	hostedCards: {
+		lists: { id: string; name: string }[];
+		agentList: string | null;
+		cards: {
+			id: string;
+			title: string;
+			text: string;
+			list_id: string | null;
+			task_file_path: string | null;
+			github_issue_number: number | null;
+			slug: string;
+			/** The task file, for a card in the agent list; null elsewhere. */
+			body: string | null;
+		}[];
+	} | null;
 };

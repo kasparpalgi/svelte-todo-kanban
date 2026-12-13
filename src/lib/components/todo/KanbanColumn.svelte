@@ -23,6 +23,7 @@
 	} from '$lib/components/ui/dropdown-menu';
 	import TodoItem from './TodoItem.svelte';
 	import QuickAddInput from './QuickAddInput.svelte';
+	import { githubOnly } from '$lib/utils/forge';
 	import type { KanbanColumnProps } from '$lib/types/todo';
 
 	let {
@@ -86,7 +87,7 @@
 		if (!title.trim()) return;
 
 		const listIdForTask = list.id === 'inbox' ? undefined : list.id;
-		const boardGithub = list.board?.github;
+		const boardGithub = githubOnly(list.board?.github);
 		const createGithubIssue = !!(boardGithub && !skipGithub);
 
 		// Close form and clear input immediately — the store inserts optimistically

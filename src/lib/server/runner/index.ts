@@ -6,8 +6,9 @@ import crypto from 'crypto';
 import { env } from '$env/dynamic/private';
 import * as cards from './cards';
 import * as extras from './extras';
+import * as hosted from './hosted';
 
-export const runnerOps = { ...cards, ...extras };
+export const runnerOps = { ...cards, ...extras, ...hosted };
 export type RunnerOpName = keyof typeof runnerOps;
 
 const same = (a: string, b: string) => {

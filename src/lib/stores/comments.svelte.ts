@@ -6,6 +6,7 @@ import { browser } from '$app/environment';
 import type { CommentFields } from '$lib/types/models';
 import type { StoreResult } from '$lib/types/todo';
 import { listsStore } from './listsBoards.svelte';
+import { githubOnly } from '$lib/utils/forge';
 
 interface CommentsState {
 	comments: CommentFields[];
@@ -101,7 +102,7 @@ function createCommentsStore() {
 				// Sync to GitHub if todo has a GitHub issue
 				const githubIssueNumber = todo?.github_issue_number;
 				const githubIssueId = todo?.github_issue_id;
-				const boardGithub = listsStore.boardById(todo?.list?.board?.id)?.github;
+				const boardGithub = githubOnly(listsStore.boardById(todo?.list?.board?.id)?.github);
 
 				if (githubIssueNumber && githubIssueId && boardGithub) {
 					try {
@@ -199,7 +200,7 @@ function createCommentsStore() {
 			if (deleted) {
 				// Sync deletion to GitHub if comment has a GitHub ID
 				const githubCommentId = comment.github_comment_id;
-				const boardGithub = listsStore.boardById(todo?.list?.board?.id)?.github;
+				const boardGithub = githubOnly(listsStore.boardById(todo?.list?.board?.id)?.github);
 
 				if (githubCommentId && boardGithub) {
 					try {
