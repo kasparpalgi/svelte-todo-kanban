@@ -12,3 +12,5 @@ Do not run this before that date.
 
 Drop the `logs` table (`src/lib/server/db/schema/activity.ts`) with a `drizzle-kit generate`
 migration and apply it to staging and production. Since #279 nothing writes or reads it.
+
+_GitHub issue #283 — end the commit subject with `(#283)`._
