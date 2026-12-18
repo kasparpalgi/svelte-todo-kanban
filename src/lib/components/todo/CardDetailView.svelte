@@ -29,6 +29,7 @@
 	import CardLabelManager from '$lib/components/todo/CardLabelManager.svelte';
 	import CardAssignee from '$lib/components/todo/CardAssignee.svelte';
 	import CardSubscribers from '$lib/components/todo/CardSubscribers.svelte';
+	import MoveToAgentList from '$lib/components/todo/MoveToAgentList.svelte';
 	import CardImageManager from '$lib/components/card/CardImageManager.svelte';
 	import CardComments from '$lib/components/card/CardComments.svelte';
 	import CardHourTracking from '$lib/components/todo/CardHourTracking.svelte';
@@ -97,6 +98,7 @@
 	let datePickerOpen = $state(false);
 	let validationErrors = $state<Record<string, string>>({});
 	let isSubmitting = $state(false);
+	let isMoving = $state(false);
 	let editor: Readable<Editor> | null = $state(null);
 
 	let hasUnsavedChanges = $state(false);
@@ -206,8 +208,17 @@
 		}
 	});
 
-	async function saveTodo(options: { isAuto?: boolean } = {}) {
-		const { isAuto = false } = options;
+	/** Save, put the card last on `list` and close: one write, so the task file the runner
+	 * gets holds these edits. An auto-save in flight is waited out, not a lost click. */
+	async function moveTo(list: { id: string; name: string }) {
+		isMoving = true;
+		while (isSubmitting) await new Promise((resolve) => setTimeout(resolve, 50));
+		await saveTodo({ list });
+		isMoving = false;
+	}
+
+	async function saveTodo(options: { isAuto?: boolean; list?: { id: string; name: string } } = {}) {
+		const { isAuto = false, list } = options;
 
 		if (isSubmitting) {
 			// Another save is already in flight; retry shortly instead of dropping the change.
@@ -249,7 +260,8 @@
 				agent_model: validatedData.agent_model || null,
 				agent_effort: validatedData.agent_effort || null,
 				agent_machine: validatedData.agent_machine || null,
-				agent_plan_first: validatedData.agent_plan_first ?? false
+				agent_plan_first: validatedData.agent_plan_first ?? false,
+				...(list && { list_id: list.id, sort_order: lastOn(list.id) })
 			});
 
 			if (!result.success) {
@@ -260,9 +272,10 @@
 
 			hasUnsavedChanges = false;
 
-			// Non-blocking plan pass for long voice content (explicit saves only)
+			// Non-blocking plan pass for long voice content (explicit saves only). Not on a move:
+			// it would rewrite the task under the agent that has just picked it up.
 			const savedContent = validatedData.content || '';
-			if (!isAuto && savedContent && !savedContent.includes('<!-- planned -->')) {
+			if (!isAuto && !list && savedContent && !savedContent.includes('<!-- planned -->')) {
 				const plainLen = savedContent
 					.replace(/<[^>]*>/g, ' ')
 					.replace(/\s+/g, ' ')
@@ -311,7 +324,8 @@
 
 			// Images are stored as soon as they are added (CardImageManager), not here.
 			if (!isAuto) {
-				displayMessage($t('card.card_updated'), 1500, true);
+				const done = list ? $t('todo.card_moved_to', { list: list.name }) : $t('card.card_updated');
+				displayMessage(done, 1500, true);
 				setTimeout(() => onClose(), 300);
 			}
 		} catch (error) {
@@ -328,6 +342,9 @@
 			isSubmitting = false;
 		}
 	}
+
+	const lastOn = (listId: string) =>
+		Math.max(0, ...(todosStore.todosByList().get(listId) ?? []).map((t) => t.sort_order ?? 0)) + 1;
 
 	async function handleClose() {
 		if (autoSaveTimeout) {
@@ -416,6 +433,15 @@
 	}
 </script>
 
+{#snippet saveButtons()}
+	<div class="flex shrink-0 gap-2">
+		<MoveToAgentList {todo} disabled={isMoving} onMove={moveTo} />
+		<Button onclick={() => saveTodo()} disabled={isSubmitting} size="sm">
+			{isSubmitting ? $t('common.saving') : $t('common.save')}
+		</Button>
+	</div>
+{/snippet}
+
 <Card class="relative">
 	<Button
 		variant="ghost"
@@ -468,9 +494,7 @@
 				<CardLabelManager {todo} />
 			</div>
 
-			<Button onclick={saveTodo} disabled={isSubmitting} size="sm" class="shrink-0">
-				{isSubmitting ? $t('common.saving') : $t('common.save')}
-			</Button>
+			{@render saveButtons()}
 		</div>
 
 		<div class="mb-3 flex flex-wrap items-center gap-2">
@@ -709,19 +733,17 @@
 
 		<CardComments {todo} {lang} />
 
-		<div class="flex justify-between border-t pt-4">
+		<div class="flex flex-wrap justify-between gap-2 border-t pt-4">
 			<Button variant="destructive" onclick={deleteTodo}>
 				<X class="mr-2 h-4 w-4" />
 				{$t('card.delete_card')}
 			</Button>
 
-			<div class="flex gap-2">
+			<div class="flex flex-wrap items-center justify-end gap-2">
 				<Button variant="outline" onclick={handleClose}>
 					{$t('common.close')}
 				</Button>
-				<Button onclick={saveTodo} disabled={isSubmitting} size="sm">
-					{isSubmitting ? $t('common.saving') : $t('common.save')}
-				</Button>
+				{@render saveButtons()}
 			</div>
 		</div>
 	</CardContent>

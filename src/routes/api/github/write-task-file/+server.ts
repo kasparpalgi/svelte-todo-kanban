@@ -19,6 +19,7 @@ import type { TaskCard } from '$lib/server/taskfile';
 import { commitTree, makeRoom } from '$lib/server/taskdir';
 import { serverLog } from '$lib/server/log';
 import { unqueue } from '$lib/server/unqueue';
+import { wakeRunners } from '$lib/server/live/publish';
 import { withComments, type CardComment } from '$lib/server/cardThread';
 import { opCtx } from '$lib/server/ops/run';
 
@@ -126,6 +127,11 @@ export const POST: RequestHandler = async ({ request: req, locals, platform }) =
 		return json({ skipped: 'not the agent list' });
 	}
 	if (!board.github) {
+		// On a Gitea board the runner writes the file itself (src/lib/server/runner/hosted.ts).
+		if (board.repo) {
+			wakeRunners(ctx, board.repo);
+			return json({ skipped: 'the runner writes this file' });
+		}
 		serverLog.warn('TaskFile', 'Board has no repo connected', { todoId });
 		return json({ skipped: 'board not connected to a repo' });
 	}
@@ -185,6 +191,7 @@ export const POST: RequestHandler = async ({ request: req, locals, platform }) =
 		}
 
 		await setTaskPath(ctx, todoId, path);
+		wakeRunners(ctx, repo);
 
 		await say(ctx, todoId, `Task file ready: ${path}${ref}`);
 

@@ -2,8 +2,8 @@
 // The Durable Object behind instant board updates (#278). Every open tab keeps one
 // WebSocket here, tagged with the channels /api/live allowed it (`board:<id>`, `user:<id>`,
 // `all`); a write POSTs the channels it touched and each socket on them gets the channel
-// name, then polls. Hibernation API: idle sockets cost no duration, and the client's
-// "ping" is answered without waking the object.
+// name, then polls. Each Kanban runner holds one too, on `runners` (#282). Hibernation API:
+// idle sockets cost no duration, and the client's "ping" is answered without waking the object.
 //
 // Wrangler bundles this file straight from .svelte-kit/cloudflare/_worker.js (see
 // scripts/worker-exports.mjs), outside Vite: no `$lib` imports. A plain class, not
@@ -22,7 +22,8 @@ export class Hub {
 		ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
 	}
 
-	/** `GET ?channel=…` with Upgrade: websocket connects; `POST` a JSON channel list publishes. */
+	/** `GET ?channel=…` with Upgrade: websocket connects; `POST` a JSON channel list publishes.
+	 * What follows a space in a channel is for its listeners: `runners o/app` goes to `runners`. */
 	async fetch(request: Request): Promise<Response> {
 		if (request.headers.get('Upgrade') === 'websocket') {
 			const channels = new URL(request.url).searchParams.getAll('channel');
@@ -33,7 +34,7 @@ export class Hub {
 		const channels: string[] = await request.json();
 		let sent = 0;
 		for (const channel of channels) {
-			for (const socket of this.ctx.getWebSockets(channel)) {
+			for (const socket of this.ctx.getWebSockets(channel.split(' ')[0])) {
 				try {
 					socket.send(channel);
 					sent++;

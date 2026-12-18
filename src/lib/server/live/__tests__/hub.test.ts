@@ -36,4 +36,10 @@ describe('Hub', () => {
 		expect(onBoard.send).toHaveBeenCalledWith('board:1');
 		expect(elsewhere.send).not.toHaveBeenCalled();
 	});
+
+	it('routes `runners <repo>` by its first word and sends it whole (#282)', async () => {
+		const runner = { send: vi.fn() };
+		await hub({ runners: [runner] }).hub.fetch(publish(['runners o/app']));
+		expect(runner.send).toHaveBeenCalledExactlyOnceWith('runners o/app');
+	});
 });

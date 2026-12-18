@@ -59,6 +59,8 @@ drizzle/                 # D1 migrations (`drizzle-kit generate`)
 
 **Other tabs** (#278): after its batch a write publishes the boards and bells it touched (`ctx.live`, `src/lib/server/live/publish.ts`) to the `Hub` Durable Object; every open tab holds one WebSocket there (`GET /api/live`, `src/lib/api/live.svelte.ts`) and polls when it hears its channel. The poll (`src/lib/api/poll.ts`) is the safety net: 5 min with the socket up, 30 s without. `Hub` is exported from `_worker.js` by `scripts/worker-exports.mjs` after `vite build`; under `vite dev` there is no Hub, only the poll. A new write path that stamps `boards.changed_at` must publish too.
 
+**Runners** (#282): each Kanban runner holds a socket on the same Hub (`GET /api/runner/live`, bearer `RUNNER_API_TOKEN`). Once `write-task-file` has queued a card it calls `wakeRunners(ctx, repo)`, and the runner starts that repo at once instead of on its next poll (klarity-claude-kit `runner/src/live.js`).
+
 **URLs**: `/[lang]/[username]/[boardAlias]/[todoAlias]` — aliases picked by the ops (`src/lib/server/db/rules.ts`: lowercase-hyphenated, globally unique for boards, user-scoped for todos)
 
 ---

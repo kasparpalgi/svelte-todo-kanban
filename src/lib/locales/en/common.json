@@ -636,6 +636,8 @@
 		"delete_card": "Delete Card",
 		"delete_card_confirm": "Are you sure you want to delete this card?",
 		"card_deleted": "Card deleted",
+		"move_to_list": "Move to {{list}}",
+		"move_to_list_hint": "Save, move to {{list}} and close: the agent picks it up",
 		"card_updated": "Card updated successfully",
 		"card_and_images_updated": "Card and images updated successfully",
 		"card_saved_upload_failed": "Card saved, but some images failed to upload",

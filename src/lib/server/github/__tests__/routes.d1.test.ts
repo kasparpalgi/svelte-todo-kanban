@@ -14,7 +14,12 @@ vi.mock('$lib/server/github', () => ({
 	getGithubToken: async () => 'token',
 	githubRequest: (...args: unknown[]) => githubRequest(...args)
 }));
+vi.mock('$lib/server/live/publish', async (original) => ({
+	...(await original<typeof import('$lib/server/live/publish')>()),
+	wakeRunners: vi.fn()
+}));
 
+import { wakeRunners } from '$lib/server/live/publish';
 import { migratedSqlite, sqliteD1 } from '$lib/server/db/__tests__/sqliteD1';
 import { GET as callback } from '../../../../routes/api/github/callback/+server';
 import { POST as createComment } from '../../../../routes/api/github/create-comment/+server';
@@ -36,6 +41,7 @@ let sqlite: DatabaseSync;
 
 beforeEach(() => {
 	githubRequest.mockReset();
+	vi.mocked(wakeRunners).mockClear();
 	sqlite = migratedSqlite();
 	sqlite.exec(`
 		INSERT INTO users (id, username, email) VALUES ('me', 'me', 'me@example.com'),
@@ -206,6 +212,27 @@ describe('task files', () => {
 			'Task file ready'
 		);
 		expect(stamped()).toBe(true);
+	});
+
+	it('write-task-file wakes the runners once the file is there, Gitea boards too (#282)', async () => {
+		const wake = vi.mocked(wakeRunners);
+		githubRequest.mockRejectedValue(new Error('GitHub API error (500)'));
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		await writeTaskFile(event('me', { todoId: T1 }));
+		expect(wake).not.toHaveBeenCalled();
+
+		repoWithTodoDir();
+		await writeTaskFile(event('me', { todoId: T1 }));
+		expect(wake).toHaveBeenLastCalledWith(expect.anything(), 'o/r');
+
+		sqlite.exec(`UPDATE boards SET github_repo = 'git.example.com/o/r'`);
+		await writeTaskFile(event('me', { todoId: T1 }));
+		expect(wake).toHaveBeenLastCalledWith(expect.anything(), 'git.example.com/o/r');
+
+		wake.mockClear();
+		sqlite.exec(`UPDATE todos SET list_id = '${L2}'`);
+		await writeTaskFile(event('me', { todoId: T1 }));
+		expect(wake).not.toHaveBeenCalled();
 	});
 
 	it('write-task-file takes a card out of the queue when it leaves the agent list', async () => {

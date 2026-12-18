@@ -636,6 +636,8 @@
 		"delete_card": "Kustuta kaart",
 		"delete_card_confirm": "Kas oled kindel, et soovid selle kaardi kustutada?",
 		"card_deleted": "Kaart kustutatud",
+		"move_to_list": "Vii nimekirja {{list}}",
+		"move_to_list_hint": "Salvesta, vii nimekirja {{list}} ja sulge: agent võtab selle töösse",
 		"card_updated": "Kaart on edukalt uuendatud",
 		"card_and_images_updated": "Kaart ja pildid on edukalt uuendatud",
 		"card_saved_upload_failed": "Kaart salvestatud, kuid mõne pildi üleslaadimine ebaõnnestus",

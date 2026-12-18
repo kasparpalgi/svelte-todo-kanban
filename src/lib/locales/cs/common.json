@@ -556,6 +556,8 @@
 		"delete_card": "Smazat kartu",
 		"delete_card_confirm": "Opravdu chcete smazat tuto kartu?",
 		"card_deleted": "Karta smazána",
+		"move_to_list": "Přesunout do {{list}}",
+		"move_to_list_hint": "Uložit, přesunout do {{list}} a zavřít: agent si ji vezme",
 		"card_updated": "Karta úspěšně aktualizována",
 		"card_and_images_updated": "Karta a obrázky úspěšně aktualizovány",
 		"card_saved_upload_failed": "Karta uložena, ale některé obrázky se nepodařilo nahrát",

@@ -29,7 +29,13 @@ export type GithubCard = {
 	}[];
 	list: {
 		id: string;
-		board: { id: string; github: string | null; settings: Record<string, any> } | null;
+		board: {
+			id: string;
+			github: string | null;
+			/** `owner/repo`, or `host/owner/repo` on Gitea: the name the runner knows it by. */
+			repo: string | null;
+			settings: Record<string, any>;
+		} | null;
 	} | null;
 };
 
@@ -82,6 +88,7 @@ export async function githubCard(ctx: UserCtx, todoId: string): Promise<GithubCa
 						id: board.id,
 						// A Gitea board is the runner's to write to: to these routes it has no GitHub repo.
 						github: isGithubRepo(board.github_repo) ? githubJson(board.github_repo) : null,
+						repo: board.github_repo,
 						settings: board.settings
 					}
 				: null
