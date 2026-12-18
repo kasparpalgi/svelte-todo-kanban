@@ -21,3 +21,5 @@ properties of undefined (reading 'env')` and the page never hydrates, so every s
    the config without `routes`, with `E2E_BASE_URL=http://localhost:8799`.
 4. `npm run db:local` fails in a fresh checkout, because `.wrangler/` does not exist when the
    export is written: create it in `scripts/d1-local.mjs`.
+
+_GitHub issue #284 — end the commit subject with `(#284)`._
