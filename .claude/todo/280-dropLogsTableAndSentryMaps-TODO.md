@@ -17,3 +17,5 @@ Follow-up of #279 (Sentry replaced the D1 client logs):
    tektok-app version is `scripts/sentry-sourcemaps.mjs` and `doc/ErrorLogging.md` → Source maps.
 
 _GitHub issue #280 — end the commit subject with `(#280)`._
+
+_From Kanban card `733a826f-7745-47bc-8c5f-227ecd620f0f`, moved to the agent list._
