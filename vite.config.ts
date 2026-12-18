@@ -1,9 +1,13 @@
 /** @file vite.config.ts */
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig, type Plugin, type ResolvedConfig } from 'vite';
+import { defineConfig, loadEnv, type Plugin, type ResolvedConfig } from 'vite';
 import { SvelteKitPWA } from '@vite-pwa/sveltekit';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import tailwindcss from '@tailwindcss/vite';
+
+// Hidden source maps only for a build scripts/sentry-sourcemaps.mjs will upload (#280).
+const sentryMaps =
+	Boolean(loadEnv('production', process.cwd(), 'SENTRY_').SENTRY_AUTH_TOKEN) && !process.env.VITEST;
 
 // Compiles service-worker.ts into .svelte-kit/output/client/service-worker.js
 // during buildStart, before either client or SSR builds initialize. On Linux
@@ -100,7 +104,8 @@ export default defineConfig({
 		noExternal: process.env.NODE_ENV === 'production' ? [] : undefined
 	},
 	build: {
-		target: 'es2015'
+		target: 'es2015',
+		sourcemap: sentryMaps ? 'hidden' : false
 	},
 	optimizeDeps: {
 		exclude: ['puppeteer', 'puppeteer-extra', 'puppeteer-extra-plugin-stealth', '@sveltejs/kit'] // TODO: try to optimise '@sveltejs/kit' for better performance or it was breaking?
