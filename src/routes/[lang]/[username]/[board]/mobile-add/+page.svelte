@@ -13,7 +13,11 @@
 	let isRecording = $state(false);
 	let selectedBoardId = $state('');
 	let selectedListId = $state('');
-	let availableLists = $derived(listsStore.lists.filter((l) => l.board_id === selectedBoardId));
+	let availableLists = $derived(
+		listsStore.sortedLists.filter(
+			(l) => l.board_id === selectedBoardId && !listsStore.isAgentList(l)
+		)
+	);
 
 	onMount(async () => {
 		await listsStore.loadBoards();
@@ -27,14 +31,7 @@
 
 	$effect(() => {
 		if (selectedBoardId) {
-			const boardLists = listsStore.lists
-				.filter((l) => l.board_id === selectedBoardId)
-				.sort((a, b) => (a.sort_order || 999) - (b.sort_order || 999));
-			if (boardLists.length > 0) {
-				selectedListId = boardLists[0].id;
-			} else {
-				selectedListId = '';
-			}
+			selectedListId = availableLists[0]?.id ?? '';
 		}
 	});
 

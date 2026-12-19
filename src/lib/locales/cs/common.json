@@ -421,6 +421,7 @@
 		"remove_image_confirm": "Opravdu chcete odebrat tento obrázek? Tuto akci nelze vrátit zpět.",
 		"rename_list": "Přejmenovat seznam",
 		"add_task": "Přidat úkol",
+		"agent_list_no_add": "Agent zde začíná na kartách hned. Napište úkol v jiném seznamu a pak ho přesuňte sem.",
 		"delete_list": "Smazat seznam",
 		"delete_list_confirm": "Smazat?",
 		"delete_list_confirm_empty": "Smazat?",

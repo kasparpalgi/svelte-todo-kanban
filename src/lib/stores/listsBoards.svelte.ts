@@ -52,6 +52,13 @@ function createListsStore() {
 		return boards.find((b) => b.id === id) ?? archivedBoards.find((b) => b.id === id);
 	}
 
+	/** The list agents take cards from at once, on a board with a repo: cards are moved onto
+	 * it when they are written, never created there (#285; `createTodo` refuses it too). */
+	function isAgentList(list: { id: string; board_id?: string | null }): boolean {
+		const board = list.board_id ? boardById(list.board_id) : selectedBoard;
+		return !!board?.github && board.settings?.agent_list_id === list.id;
+	}
+
 	async function loadLists(): Promise<ListFields[]> {
 		if (!browser) return [];
 
@@ -486,6 +493,7 @@ function createListsStore() {
 		},
 
 		boardById,
+		isAgentList,
 		loadLists,
 		loadBoards,
 		loadArchivedBoards,

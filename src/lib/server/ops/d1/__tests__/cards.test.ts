@@ -105,6 +105,17 @@ describe('card writes', () => {
 		);
 	});
 
+	it('createTodo refuses the agent list of a board with a repo; a move there is fine (#285)', async () => {
+		const add = () => status(run('createTodo', { listId: L, title: 'x', sort_order: 0 }));
+		sqlite.exec(`UPDATE boards SET settings = '{"agent_list_id":"${L}"}'`);
+		expect(await add()).toBe(200); // no repo: no agent
+		sqlite.exec(`UPDATE boards SET github_repo = 'o/r'`);
+		expect(await add()).toBe(400);
+		sqlite.exec(`INSERT INTO lists (id, board_id, name, sort_order) VALUES ('back', '${B}', 'Backlog', 0);
+			UPDATE todos SET list_id = 'back' WHERE id = '${T1}'`);
+		expect(await status(run('updateTodo', { id: T1, set: { list_id: L } }))).toBe(200);
+	});
+
 	it('updateTodo: ISO times, one activity row, and no assigned_to', async () => {
 		const card = await run('updateTodo', {
 			id: T1,

@@ -500,6 +500,7 @@
 		"remove_image_confirm": "Kas oled kindel, et soovid selle pildi eemaldada? Seda tegevust ei saa tagasi võtta.",
 		"rename_list": "Nimeta list ümber",
 		"add_task": "Lisa ülesanne",
+		"agent_list_no_add": "Agent alustab siin olevate kaartidega kohe. Kirjuta ülesanne teises nimekirjas valmis ja too siis siia.",
 		"delete_list": "Kustuta list",
 		"delete_list_confirm": "Kindel, et soovid listi kõigi ülesannetega kustutada?",
 		"delete_list_confirm_empty": "Kindel, et soov list kustutada?",

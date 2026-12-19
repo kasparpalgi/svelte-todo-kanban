@@ -7,7 +7,7 @@ import type { BatchItem } from 'drizzle-orm/batch';
 import type { D1Result } from '@cloudflare/workers-types';
 import { canEdit, primeRole, requireRole, roleFrom, type BoardRole } from '$lib/server/access';
 import type { D1 } from '$lib/server/db';
-import { activity_logs, lists, notifications, todos } from '$lib/server/db/schema';
+import { activity_logs, boards, lists, notifications, todos } from '$lib/server/db/schema';
 import { boardChannel, userChannel } from '$lib/server/live/publish';
 import type { Card } from '../cardAccess';
 import type { ActivityRow } from '../cardActivity';
@@ -84,15 +84,22 @@ export async function requireCard(
 	return { card, boardId, role };
 }
 
-/** A list's board and name. 403 unless the caller can edit that board. */
+/** A list's board and name, and whether agents take cards from it. 403 unless the caller can edit that board. */
 export async function requireEditableList(ctx: Ctx, listId: string) {
 	const [list] = await ctx.d1
-		.select({ board_id: lists.board_id, name: lists.name })
+		.select({
+			board_id: lists.board_id,
+			name: lists.name,
+			repo: boards.github_repo,
+			settings: boards.settings
+		})
 		.from(lists)
+		.leftJoin(boards, eq(boards.id, lists.board_id))
 		.where(eq(lists.id, listId));
 	if (!list?.board_id) throw new OpError(404, 'List not found');
 	await requireRole(ctx, list.board_id, canEdit);
-	return { ...list, board_id: list.board_id };
+	const isAgentList = !!list.repo && list.settings?.agent_list_id === listId;
+	return { name: list.name, board_id: list.board_id, isAgentList };
 }
 
 /** The card as the board shows it, with its body: what a card op hands back. */

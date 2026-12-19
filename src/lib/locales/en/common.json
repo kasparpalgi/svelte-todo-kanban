@@ -500,6 +500,7 @@
 		"remove_image_confirm": "Are you sure you want to remove this image? This action cannot be undone.",
 		"rename_list": "Rename list",
 		"add_task": "Add task",
+		"agent_list_no_add": "Agents start on cards here at once. Write the task on another list, then move it here.",
 		"delete_list": "Delete list",
 		"delete_list_confirm": "Are you sure you want to delete the list with all its tasks?",
 		"delete_list_confirm_empty": "Are you sure you want to delete the list?",

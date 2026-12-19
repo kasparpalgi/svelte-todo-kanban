@@ -121,6 +121,9 @@
 	}
 
 	const canEdit = $derived(listsStore.canEditSelectedBoard);
+	// An agent starts on a card here at once, so it is written on another list first (#285).
+	const isAgentList = $derived(listsStore.isAgentList(list));
+	const canAdd = $derived(canEdit && !isAgentList);
 
 	function startEdit() {
 		isEditing = true;
@@ -160,7 +163,7 @@
 				</div>
 
 				<div class="flex items-center gap-1">
-					{#if canEdit && todos.length > 0 && list.id !== 'inbox'}
+					{#if canAdd && todos.length > 0 && list.id !== 'inbox'}
 						<Button
 							variant="ghost"
 							size="sm"
@@ -190,10 +193,12 @@
 									<SquarePen class="mr-2 h-3 w-3" />
 									{$t('todo.rename_list')}
 								</DropdownMenuItem>
-								<DropdownMenuItem onclick={() => (showQuickAdd = !showQuickAdd)}>
-									<Plus class="mr-2 h-3 w-3" />
-									{$t('todo.add_task')}
-								</DropdownMenuItem>
+								{#if canAdd}
+									<DropdownMenuItem onclick={() => (showQuickAdd = !showQuickAdd)}>
+										<Plus class="mr-2 h-3 w-3" />
+										{$t('todo.add_task')}
+									</DropdownMenuItem>
+								{/if}
 								<DropdownMenuSeparator />
 								<DropdownMenuItem
 									onclick={handleDeleteList}
@@ -215,7 +220,7 @@
 		</CardHeader>
 		<CardContent class="group min-h-24 space-y-2 pb-3">
 			<div class="min-h-[180px]">
-				{#if showQuickAdd && canEdit}
+				{#if showQuickAdd && canAdd}
 					<div class="mt-2">
 						<QuickAddInput
 							bind:value={newTaskTitleTop}
@@ -292,7 +297,7 @@
 						{/if}
 					{/if}
 
-					{#if canEdit}
+					{#if canAdd}
 						<div class="mt-3"></div>
 
 						<QuickAddInput
@@ -310,7 +315,7 @@
 							}}
 						/>
 					{/if}
-				{:else if !showQuickAdd}
+				{:else if !showQuickAdd || !canAdd}
 					{@const isEmptyDropTarget = dropTarget?.listId === list.id}
 					<div
 						class="rounded-md py-8 text-center text-xs text-muted-foreground transition-colors {isEmptyDropTarget
@@ -318,7 +323,7 @@
 							: ''}"
 					>
 						<div class="mb-2">{$t('todo.drop_tasks_here')}</div>
-						{#if canEdit && list.id !== 'inbox'}
+						{#if canAdd && list.id !== 'inbox'}
 							<Button
 								size="sm"
 								variant="ghost"
@@ -330,6 +335,12 @@
 							</Button>
 						{/if}
 					</div>
+				{/if}
+
+				{#if canEdit && isAgentList}
+					<p class="mt-3 text-center text-xs text-muted-foreground">
+						{$t('todo.agent_list_no_add')}
+					</p>
 				{/if}
 			</div>
 		</CardContent>

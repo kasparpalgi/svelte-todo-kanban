@@ -99,10 +99,14 @@ async function cardAlias(ctx: Ctx, title: string) {
 /** A new card's agent tier: Opus 5.5 / medium, not Auto (klarity-claude-kit#39). */
 const DEFAULT_AGENT = { agent_model: 'opus-5.5', agent_effort: 'medium' } as const;
 
-/** A new card, assigned to its creator. */
+/** A new card, assigned to its creator. Never on the agent list: an agent would start on a
+ * half-written card, so it is moved there when ready (#285). */
 export const createTodo: D1Run<'createTodo'> = async (ctx, input) => {
 	const { listId, title, content, sort_order, priority } = input;
 	const list = await requireEditableList(ctx, listId);
+	if (list.isAgentList) {
+		throw new OpError(400, 'Agents start on this list at once: add the card to another list');
+	}
 	const id = crypto.randomUUID();
 	const card = {
 		id,
