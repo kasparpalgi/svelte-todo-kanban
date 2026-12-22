@@ -93,7 +93,7 @@ describe('card writes', () => {
 			alias: 'first1',
 			assigned_to: ME,
 			content: null,
-			agent_model: 'opus-5.5',
+			agent_model: 'opus-5.6',
 			agent_effort: 'medium'
 		});
 		expect(rows(`SELECT action_type, user_id FROM activity_logs`)).toEqual([

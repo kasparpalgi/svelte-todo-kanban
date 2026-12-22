@@ -57,8 +57,8 @@ const FAMILIES: Record<
 	{ name: string; latest: string; effort: string; efforts?: string[] }
 > = {
 	fable: { name: 'Fable', latest: '5.1', effort: 'high' },
-	opus: { name: 'Opus', latest: '5.5', effort: 'high' },
-	sonnet: { name: 'Sonnet', latest: '5.5', effort: 'medium' },
+	opus: { name: 'Opus', latest: '5.6', effort: 'high' },
+	sonnet: { name: 'Sonnet', latest: '5.6', effort: 'medium' },
 	haiku: { name: 'Haiku', latest: '4.5', effort: 'low' },
 	// Free Gemini 3.8 Flash, run by aider on the runner; it thinks at low/medium/high only.
 	gemini: { name: 'Gemini', latest: '3.8', effort: 'medium', efforts: ['low', 'medium', 'high'] }

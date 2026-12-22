@@ -96,8 +96,8 @@ async function cardAlias(ctx: Ctx, title: string) {
 	);
 }
 
-/** A new card's agent tier: Opus 5.5 / medium, not Auto (klarity-claude-kit#39). */
-const DEFAULT_AGENT = { agent_model: 'opus-5.5', agent_effort: 'medium' } as const;
+/** A new card's agent tier: Opus 5.6 / medium, not Auto (klarity-claude-kit#39). */
+const DEFAULT_AGENT = { agent_model: 'opus-5.6', agent_effort: 'medium' } as const;
 
 /** A new card, assigned to its creator. Never on the agent list: an agent would start on a
  * half-written card, so it is moved there when ready (#285). */
