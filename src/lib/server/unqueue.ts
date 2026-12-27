@@ -1,5 +1,4 @@
 /** @file src/lib/server/unqueue.ts */
-import { json } from '@sveltejs/kit';
 import { getGithubToken, githubRequest } from '$lib/server/github';
 import { say, setTaskPath } from '$lib/server/github/routeCards';
 import type { UserCtx } from '$lib/server/ops/op';
@@ -54,16 +53,16 @@ export async function unqueue(ctx: UserCtx, todo: any, github: unknown) {
 		const token = await getGithubToken(ctx, ctx.userId);
 		if (!token) throw new Error('GitHub not connected. Reconnect it in settings.');
 		const draft = await todoToDraft(repo, token, todo.task_file_path, ref);
-		if (!draft) return json({ skipped: 'TODO file is gone' });
+		if (!draft) return { skipped: 'TODO file is gone' };
 		const path = draft.draftPath;
 		const claimed = !draft.pinned && todo.agent_machine;
 		await setTaskPath(ctx, todo.id, path, claimed ? { agent_machine: null } : {});
 		await say(ctx, todo.id, `Task file back to draft: ${path}${ref}`);
 		serverLog.info('TaskFile', 'Card left the agent list — task file unqueued', { repo, path });
-		return json({ success: true, path });
+		return { success: true, path };
 	} catch (err: any) {
 		await say(ctx, todo.id, `Could not unqueue the task file in ${repo}: ${err.message}`);
 		serverLog.error('TaskFile', 'Failed to unqueue task file', { repo, error: err.message });
-		return json({ success: false, message: err.message });
+		return { success: false, message: err.message };
 	}
 }

@@ -1,8 +1,9 @@
-/** @file src/routes/api/github/write-task-file/+server.ts */
-import { json, error } from '@sveltejs/kit';
-import type { RequestHandler } from './$types';
+/** @file src/lib/server/taskSync/write.ts */
+// The card's task file, written as the card moves: into the agent list it is queued, out of
+// it unqueued. `updateTodo` runs this in `waitUntil`, so a closed tab cannot lose it (#59 of
+// klarity-claude-kit).
 import { getGithubToken, githubRequest } from '$lib/server/github';
-import { githubCard, say, setTaskPath } from '$lib/server/github/routeCards';
+import { githubCard, ownEmail, say, setTaskPath } from '$lib/server/github/routeCards';
 import { withPin } from '$lib/utils/agentMachine';
 import {
 	buildTaskFile,
@@ -21,7 +22,7 @@ import { serverLog } from '$lib/server/log';
 import { unqueue } from '$lib/server/unqueue';
 import { wakeRunners } from '$lib/server/live/publish';
 import { withComments, type CardComment } from '$lib/server/cardThread';
-import { opCtx } from '$lib/server/ops/run';
+import type { UserCtx } from '$lib/server/ops/op';
 
 /** A card as queued: its body, and the comments that carry review feedback to a re-run. */
 type QueuedCard = TaskCard & { comments?: CardComment[] };
@@ -108,39 +109,31 @@ async function renameDraftToTodo(
 	return todoPath;
 }
 
-export const POST: RequestHandler = async ({ request: req, locals, platform }) => {
-	const session = await locals.auth();
-	if (!session?.user?.id) throw error(401, 'Unauthorized');
-	const userId = session.user.id;
-	const ctx = opCtx(userId, platform);
-
-	const { todoId }: { todoId?: string } = await req.json();
-	if (!todoId) throw error(400, 'Missing todoId');
-
-	const todo = withPin(await githubCard(ctx, todoId), session.user.email);
+export async function writeTaskFile(ctx: UserCtx, todoId: string) {
+	const todo = withPin(await githubCard(ctx, todoId), await ownEmail(ctx));
 	const board = todo?.list?.board;
 
 	if (!board || board.settings?.agent_list_id !== todo?.list?.id) {
 		if (board?.github && /-TODO\.md$/i.test(todo?.task_file_path ?? '')) {
 			return unqueue(ctx, todo, board.github);
 		}
-		return json({ skipped: 'not the agent list' });
+		return { skipped: 'not the agent list' };
 	}
 	if (!board.github) {
 		// On a Gitea board the runner writes the file itself (src/lib/server/runner/hosted.ts).
 		if (board.repo) {
 			wakeRunners(ctx, board.repo);
-			return json({ skipped: 'the runner writes this file' });
+			return { skipped: 'the runner writes this file' };
 		}
 		serverLog.warn('TaskFile', 'Board has no repo connected', { todoId });
-		return json({ skipped: 'board not connected to a repo' });
+		return { skipped: 'board not connected to a repo' };
 	}
 
 	const gh = typeof board.github === 'string' ? JSON.parse(board.github) : board.github;
 	const repo = `${gh.owner}/${gh.repo}`;
 
 	try {
-		const token = await getGithubToken(ctx, userId);
+		const token = await getGithubToken(ctx, ctx.userId);
 		if (!token) throw new Error('GitHub not connected. Reconnect it in settings.');
 
 		let path = '';
@@ -168,7 +161,7 @@ export const POST: RequestHandler = async ({ request: req, locals, platform }) =
 				repo,
 				path: existing
 			});
-			return json({ skipped: 'already a TODO file', path: existing });
+			return { skipped: 'already a TODO file', path: existing };
 		} else {
 			// No usable file — create a fresh TODO file
 			const content = encode(withComments(buildTaskFile(todo), todo.comments));
@@ -196,7 +189,7 @@ export const POST: RequestHandler = async ({ request: req, locals, platform }) =
 		await say(ctx, todoId, `Task file ready: ${path}${ref}`);
 
 		serverLog.info('TaskFile', 'Task file ready in GitHub', { todoId, repo, path });
-		return json({ success: true, path });
+		return { success: true, path };
 	} catch (err: any) {
 		await say(ctx, todoId, `Could not write the task file to ${repo}: ${err.message}`);
 		serverLog.error('TaskFile', 'Failed to write task file', {
@@ -204,6 +197,6 @@ export const POST: RequestHandler = async ({ request: req, locals, platform }) =
 			repo,
 			error: err.message
 		});
-		return json({ success: false, message: err.message });
+		return { success: false, message: err.message };
 	}
-};
+}

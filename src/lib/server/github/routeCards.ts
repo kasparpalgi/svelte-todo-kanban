@@ -4,7 +4,7 @@
 // rights and stamp `boards.changed_at`, which the 30 s poll compares.
 import { asc, eq } from 'drizzle-orm';
 import { canEdit, isMember } from '$lib/server/access';
-import { comments, todos } from '$lib/server/db/schema';
+import { comments, todos, users } from '$lib/server/db/schema';
 import { requireCard, written } from '$lib/server/ops/d1/cardAccess';
 import { githubJson } from '$lib/server/ops/d1/boardRows';
 import { OpError, type UserCtx } from '$lib/server/ops/op';
@@ -94,6 +94,15 @@ export async function githubCard(ctx: UserCtx, todoId: string): Promise<GithubCa
 				: null
 		}
 	};
+}
+
+/** The caller's address, which decides a pinned machine where there is no session to read. */
+export async function ownEmail(ctx: UserCtx) {
+	const [row] = await ctx.d1
+		.select({ email: users.email })
+		.from(users)
+		.where(eq(users.id, ctx.userId));
+	return row?.email;
 }
 
 /** GitHub ids onto the card after an issue is created or synced. */

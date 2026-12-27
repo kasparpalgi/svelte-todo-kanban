@@ -21,14 +21,15 @@ vi.mock('$lib/server/live/publish', async (original) => ({
 
 import { wakeRunners } from '$lib/server/live/publish';
 import { migratedSqlite, sqliteD1 } from '$lib/server/db/__tests__/sqliteD1';
+import { callOp, opCtx } from '$lib/server/ops/run';
+import { rewriteTaskFile } from '$lib/server/taskSync/rewrite';
+import { writeTaskFile } from '$lib/server/taskSync/write';
 import { GET as callback } from '../../../../routes/api/github/callback/+server';
 import { POST as createComment } from '../../../../routes/api/github/create-comment/+server';
 import { POST as createIssue } from '../../../../routes/api/github/create-issue/+server';
 import { POST as importIssues } from '../../../../routes/api/github/import-issues/+server';
 import { PATCH as updateIssue } from '../../../../routes/api/github/update-issue/+server';
-import { POST as updateTaskFile } from '../../../../routes/api/github/update-task-file/+server';
 import { POST as writeDraftFile } from '../../../../routes/api/github/write-draft-file/+server';
-import { POST as writeTaskFile } from '../../../../routes/api/github/write-task-file/+server';
 
 const B1 = 'b0000000-0000-4000-8000-000000000001';
 const L1 = 'c0000000-0000-4000-8000-000000000001';
@@ -73,6 +74,9 @@ function event(user: string | null, body: object = {}, extra: object = {}) {
 		...extra
 	} as never;
 }
+
+const ctxFor = (user: string) =>
+	opCtx(user, { env: { DB: sqliteD1(sqlite) } } as unknown as App.Platform);
 
 const notFound = () => new Error('GitHub API error (404): Not Found');
 
@@ -203,10 +207,10 @@ describe('task files', () => {
 			throw notFound();
 		});
 
-	it('write-task-file queues the card, saves the path and comments on the card', async () => {
+	it('writeTaskFile queues the card, saves the path and comments on the card', async () => {
 		repoWithTodoDir();
-		const res = await writeTaskFile(event('me', { todoId: T1 }));
-		expect(await res.json()).toEqual({ success: true, path: '.claude/todo/007-firstCard-TODO.md' });
+		const res = await writeTaskFile(ctxFor('me'), T1);
+		expect(res).toEqual({ success: true, path: '.claude/todo/007-firstCard-TODO.md' });
 		expect(card().task_file_path).toBe('.claude/todo/007-firstCard-TODO.md');
 		expect(one(`SELECT content FROM comments WHERE id != '${C1}'`).content).toContain(
 			'Task file ready'
@@ -214,28 +218,28 @@ describe('task files', () => {
 		expect(stamped()).toBe(true);
 	});
 
-	it('write-task-file wakes the runners once the file is there, Gitea boards too (#282)', async () => {
+	it('writeTaskFile wakes the runners once the file is there, Gitea boards too (#282)', async () => {
 		const wake = vi.mocked(wakeRunners);
 		githubRequest.mockRejectedValue(new Error('GitHub API error (500)'));
 		vi.spyOn(console, 'error').mockImplementation(() => {});
-		await writeTaskFile(event('me', { todoId: T1 }));
+		await writeTaskFile(ctxFor('me'), T1);
 		expect(wake).not.toHaveBeenCalled();
 
 		repoWithTodoDir();
-		await writeTaskFile(event('me', { todoId: T1 }));
+		await writeTaskFile(ctxFor('me'), T1);
 		expect(wake).toHaveBeenLastCalledWith(expect.anything(), 'o/r');
 
 		sqlite.exec(`UPDATE boards SET github_repo = 'git.example.com/o/r'`);
-		await writeTaskFile(event('me', { todoId: T1 }));
+		await writeTaskFile(ctxFor('me'), T1);
 		expect(wake).toHaveBeenLastCalledWith(expect.anything(), 'git.example.com/o/r');
 
 		wake.mockClear();
 		sqlite.exec(`UPDATE todos SET list_id = '${L2}'`);
-		await writeTaskFile(event('me', { todoId: T1 }));
+		await writeTaskFile(ctxFor('me'), T1);
 		expect(wake).not.toHaveBeenCalled();
 	});
 
-	it('write-task-file takes a card out of the queue when it leaves the agent list', async () => {
+	it('writeTaskFile takes a card out of the queue when it leaves the agent list', async () => {
 		sqlite.exec(`UPDATE todos SET list_id = '${L2}', task_file_path = '.claude/todo/7-x-TODO.md'`);
 		githubRequest.mockImplementation(async (path: string, _t: string, opts?: RequestInit) => {
 			if (String(path).endsWith('/contents/.claude/todo/7-x-TODO.md')) return { sha: 's' };
@@ -243,8 +247,8 @@ describe('task files', () => {
 				return { default_branch: 'main', object: { sha: 'h' }, tree: { sha: 't' }, sha: 's' };
 			return { sha: 'n' };
 		});
-		const res = await writeTaskFile(event('me', { todoId: T1 }));
-		expect(await res.json()).toMatchObject({ success: true, path: '.claude/todo/7-x.md' });
+		const res = await writeTaskFile(ctxFor('me'), T1);
+		expect(res).toMatchObject({ success: true, path: '.claude/todo/7-x.md' });
 		expect(card().task_file_path).toBe('.claude/todo/7-x.md');
 	});
 
@@ -258,21 +262,46 @@ describe('task files', () => {
 		expect(card().task_file_path).toBe('.claude/todo/007-firstCard.md');
 	});
 
-	it('update-task-file rewrites the file with the card’s comments, and reads nothing it may not', async () => {
+	it('rewriteTaskFile rewrites the file with the card’s comments, and reads nothing it may not', async () => {
 		sqlite.exec(`UPDATE todos SET task_file_path = '.claude/todo/7-x-TODO.md'`);
 		githubRequest.mockImplementation(async (_p: string, _t: string, opts?: RequestInit) =>
 			opts?.method === 'PUT' ? {} : { sha: 'abc' }
 		);
-		const res = await updateTaskFile(event('me', { todoId: T1 }));
-		expect(await res.json()).toEqual({ success: true, path: '.claude/todo/7-x-TODO.md' });
+		const res = await rewriteTaskFile(ctxFor('me'), T1);
+		expect(res).toEqual({ success: true, path: '.claude/todo/7-x-TODO.md' });
 		const put = githubRequest.mock.calls.find(([, , o]) => o?.method === 'PUT');
 		const text = Buffer.from(JSON.parse(put![2].body).content, 'base64').toString('utf8');
 		expect(text).toContain('First card');
 		expect(text).toContain('Hello');
 
 		githubRequest.mockClear();
-		const denied = await updateTaskFile(event('eve', { todoId: T1 }));
-		expect(await denied.json()).toEqual({ skipped: 'no task file path' });
+		const denied = await rewriteTaskFile(ctxFor('eve'), T1);
+		expect(denied).toEqual({ skipped: 'no task file path' });
 		expect(githubRequest).not.toHaveBeenCalled();
+	});
+
+	it('updateTodo writes the file itself, once, in work that outlives the tab (#59)', async () => {
+		repoWithTodoDir();
+		sqlite.exec(`UPDATE todos SET list_id = '${L2}'`);
+		const deferred: Promise<unknown>[] = [];
+		const ctx = { ...ctxFor('me'), defer: (work: Promise<unknown>) => void deferred.push(work) };
+
+		await callOp('updateTodo', ctx, { id: T1, set: { list_id: L1 } });
+		await callOp('updateTodo', ctx, { id: T1, set: { list_id: L1, sort_order: 2 } });
+		expect(deferred).toHaveLength(1);
+		await Promise.all(deferred);
+
+		expect(githubRequest.mock.calls.filter(([, , o]) => o?.method === 'PUT')).toHaveLength(1);
+		expect(card().task_file_path).toBe('.claude/todo/007-firstCard-TODO.md');
+		expect(rows(`SELECT id FROM comments WHERE content LIKE 'Task file ready%'`)).toHaveLength(1);
+
+		// A draft waits for publishing; only a queued -TODO takes new text.
+		sqlite.exec(`UPDATE todos SET task_file_path = '.claude/todo/7-x.md'`);
+		await callOp('updateTodo', ctx, { id: T1, set: { content: 'Draft words' } });
+		expect(deferred).toHaveLength(1);
+		sqlite.exec(`UPDATE todos SET task_file_path = '.claude/todo/7-x-TODO.md'`);
+		await callOp('updateTodo', ctx, { id: T1, set: { content: 'New words' } });
+		expect(deferred).toHaveLength(2);
+		await Promise.all(deferred);
 	});
 });

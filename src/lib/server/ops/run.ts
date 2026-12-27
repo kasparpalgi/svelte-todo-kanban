@@ -13,7 +13,9 @@ export function opCtx(userId: string | null, platform: App.Platform | undefined)
 export function opCtx(userId: string | null, platform: App.Platform | undefined): Ctx {
 	const binding = platform?.env?.DB;
 	if (!binding) throw new Error('The D1 binding DB is missing');
-	return { userId, d1: d1(binding), live: livePublisher(platform) };
+	const worker = platform?.ctx;
+	const defer = worker && ((work: Promise<unknown>) => worker.waitUntil(work));
+	return { userId, d1: d1(binding), live: livePublisher(platform), defer };
 }
 
 /** The op's D1 run. Input must already be parsed by `op.input`. */

@@ -566,30 +566,6 @@ function createTodosStore() {
 			if (updatedTodo) {
 				replaceTodo(id, updatedTodo);
 
-				// Card moved: into the board's agent list the server renames the draft
-				// NNN-slug.md → NNN-slug-TODO.md; out of it, the -TODO file back to its draft.
-				if (updates.list_id !== undefined && originalTodo.list?.id !== updates.list_id) {
-					fetch('/api/github/write-task-file', {
-						method: 'POST',
-						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({ todoId: id })
-					}).catch((err) => console.error('Failed to write task file:', err));
-				}
-
-				// Content changed on a queued task: rewrite its -TODO file. A draft is left alone —
-				// one commit per save buried main — and publishing it takes the card's text.
-				if (
-					updates.content !== undefined &&
-					originalTodo.content !== updates.content &&
-					/-TODO\.md$/i.test((updatedTodo as any).task_file_path ?? '')
-				) {
-					fetch('/api/github/update-task-file', {
-						method: 'POST',
-						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({ todoId: id })
-					}).catch((err) => console.error('Failed to update task file:', err));
-				}
-
 				// Sync to GitHub if todo is linked to a GitHub issue
 				if ((updatedTodo as any).github_issue_number && (updatedTodo as any).github_issue_id) {
 					syncTodoToGithub(updatedTodo, updates, originalTodo).catch((err) => {

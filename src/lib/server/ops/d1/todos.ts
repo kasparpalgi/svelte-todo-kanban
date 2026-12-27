@@ -5,6 +5,9 @@ import { and, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { canEdit, canRead, requireRole } from '$lib/server/access';
 import { aliasBase, nextFree, prefixRange } from '$lib/server/db/rules';
 import { board_members, boards, lists, todo_assignees, todos } from '$lib/server/db/schema';
+import { serverLog } from '$lib/server/log';
+import { rewriteTaskFile } from '$lib/server/taskSync/rewrite';
+import { writeTaskFile } from '$lib/server/taskSync/write';
 import { cardActivity } from '../cardActivity';
 import { OpError } from '../op';
 import {
@@ -152,8 +155,24 @@ export const updateTodo: D1Run<'updateTodo'> = async (ctx, { id, set }) => {
 	await written(ctx, [write], [boardId, target?.board_id], {
 		logs: log ? [{ ...log, todo_id: id }] : []
 	});
+	// The task file follows the card here, not from the browser: the tab may close at once.
+	// A move writes or unqueues it; new text rewrites only a queued -TODO, as a commit per
+	// draft save buried main.
+	if (target) {
+		ctx.defer?.(syncTaskFile(id, () => writeTaskFile(ctx, id)));
+	} else if (
+		set.content !== undefined &&
+		set.content !== card.content &&
+		/-TODO\.md$/i.test(card.task_file_path ?? '')
+	) {
+		ctx.defer?.(syncTaskFile(id, () => rewriteTaskFile(ctx, id)));
+	}
 	return cardDetails(ctx, id);
 };
+
+/** Nobody waits for deferred work, so what it throws is logged. */
+const syncTaskFile = (todoId: string, run: () => Promise<unknown>) =>
+	run().catch((error) => serverLog.error('TaskFile', 'Task file sync failed', { todoId, error }));
 
 export const deleteTodo: D1Run<'deleteTodo'> = async (ctx, { id }) => {
 	const { boardId } = await requireCard(ctx, id, canEdit);

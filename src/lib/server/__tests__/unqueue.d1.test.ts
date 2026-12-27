@@ -45,7 +45,7 @@ describe('unqueue on D1', () => {
 
 		const res = await unqueue(ctx, todo, { owner: 'o', repo: 'r' });
 
-		expect(await res.json()).toEqual({ success: true, path: '.claude/todo/7-x.md' });
+		expect(res).toEqual({ success: true, path: '.claude/todo/7-x.md' });
 		expect(row(`SELECT task_file_path FROM todos`).task_file_path).toBe('.claude/todo/7-x.md');
 		expect(row(`SELECT content FROM comments`).content).toBe(
 			'Task file back to draft: .claude/todo/7-x.md (#7)'

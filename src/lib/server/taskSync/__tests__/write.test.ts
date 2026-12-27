@@ -1,4 +1,4 @@
-/** @file src/routes/api/github/__tests__/write-task-file.test.ts */
+/** @file src/lib/server/taskSync/__tests__/write.test.ts */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 
@@ -13,12 +13,12 @@ vi.mock('$lib/server/github', () => ({
 // The card reads and writes on D1 are tested in routes.d1.test.ts; this file is the GitHub side.
 vi.mock('$lib/server/github/routeCards', () => ({
 	githubCard: async () => card,
+	ownEmail: async () => undefined,
 	setTaskPath: (...args: unknown[]) => setTaskPath(...args),
 	say: async () => {}
 }));
-vi.mock('$lib/server/ops/run', () => ({ opCtx: (userId: string) => ({ userId }) }));
 
-const { POST } = await import('../write-task-file/+server');
+const { writeTaskFile } = await import('../write');
 
 const LIST_ID = 'list-1';
 
@@ -42,10 +42,7 @@ const CARD = {
 
 function call(changes: Partial<typeof CARD>) {
 	card = { ...CARD, ...changes };
-	return POST({
-		locals: { auth: async () => ({ user: { id: 'user-1' } }) },
-		request: { json: async () => ({ todoId: 'card-1' }) }
-	} as never);
+	return writeTaskFile({ userId: 'user-1' } as never, 'card-1');
 }
 
 /** The task file written — by a contents PUT, or by a draft's one-commit swap — as markdown. */
@@ -95,7 +92,7 @@ beforeEach(() => {
 	setTaskPath.mockReset();
 });
 
-describe('POST /api/github/write-task-file', () => {
+describe('writeTaskFile', () => {
 	it('writes a fresh file when the card points at one that was deleted', async () => {
 		// The card still names 160-…-TODO.md, but that file is gone from the repo.
 		githubRequest.mockImplementation(async (path: string, _t: string, opts?: RequestInit) => {
@@ -108,7 +105,7 @@ describe('POST /api/github/write-task-file', () => {
 
 		const res = await call({ task_file_path: '.claude/todo/160-dragNDropCrap-TODO.md' });
 
-		expect(await res.json()).toEqual({
+		expect(res).toEqual({
 			success: true,
 			path: '.claude/todo/163-dragNDropCrap-TODO.md'
 		});
@@ -132,7 +129,7 @@ describe('POST /api/github/write-task-file', () => {
 
 		const res = await call({ task_file_path: '.claude/todo/163-dragNDropCrap-TODO.md' });
 
-		expect(await res.json()).toEqual({
+		expect(res).toEqual({
 			skipped: 'already a TODO file',
 			path: '.claude/todo/163-dragNDropCrap-TODO.md'
 		});
@@ -143,7 +140,7 @@ describe('POST /api/github/write-task-file', () => {
 
 		const res = await call({ task_file_path: '.claude/todo/163-dragNDropCrap.md' });
 
-		expect(await res.json()).toEqual({
+		expect(res).toEqual({
 			success: true,
 			path: '.claude/todo/163-dragNDropCrap-TODO.md'
 		});
@@ -161,7 +158,7 @@ describe('POST /api/github/write-task-file', () => {
 
 		const res = await call({ task_file_path: '.claude/todo/199-dragNDropCrap.md' });
 
-		expect(await res.json()).toMatchObject({
+		expect(res).toMatchObject({
 			success: true,
 			path: '.claude/todo/163-dragNDropCrap-TODO.md'
 		});
@@ -215,7 +212,7 @@ describe('POST /api/github/write-task-file', () => {
 
 		const res = await call({ github_issue_number: 52, task_file_path: 'doc/todo/053-me.md' });
 
-		expect(await res.json()).toMatchObject({ success: true, path: 'doc/todo/052-me-TODO.md' });
+		expect(res).toMatchObject({ success: true, path: 'doc/todo/052-me-TODO.md' });
 		const tree = githubRequest.mock.calls.find(([p]) => String(p).endsWith('/git/trees'));
 		expect(JSON.parse(String(tree?.[2].body)).tree).toEqual([
 			{ path: 'doc/todo/archive/052-seo-DONE.md', mode: '100644', type: 'blob', sha: 's52' },
@@ -276,7 +273,7 @@ describe('POST /api/github/write-task-file', () => {
 			comments: [{ content: 'Plan OK, but keep the old API.', user: { name: 'Kaspar' } }]
 		} as never);
 
-		expect(await res.json()).toMatchObject({ path: '.claude/todo/163-dragNDropCrap-TODO.md' });
+		expect(res).toMatchObject({ path: '.claude/todo/163-dragNDropCrap-TODO.md' });
 		const body = writtenFile()!.body;
 		expect(body).toContain('## Plan\n\n1. Split it.');
 		expect(body).toContain('keep the old API');
@@ -303,7 +300,7 @@ describe('POST /api/github/write-task-file', () => {
 			list: { ...CARD.list, board: { ...CARD.list.board, settings: { agent_list_id: 'other' } } }
 		});
 
-		expect(await res.json()).toEqual({ skipped: 'not the agent list' });
+		expect(res).toEqual({ skipped: 'not the agent list' });
 		expect(githubRequest).not.toHaveBeenCalled();
 	});
 
@@ -314,7 +311,7 @@ describe('POST /api/github/write-task-file', () => {
 			list: { ...CARD.list, id: 'backlog' }
 		});
 
-		expect(await res.json()).toEqual({ success: true, path: 'doc/todo/163-dragNDropCrap.md' });
+		expect(res).toEqual({ success: true, path: 'doc/todo/163-dragNDropCrap.md' });
 		expect(treeOf()).toEqual([
 			{ path: 'doc/todo/163-dragNDropCrap.md', mode: '100644', type: 'blob', sha: 'draft-sha' },
 			{ path: 'doc/todo/163-dragNDropCrap-TODO.md', mode: '100644', type: 'blob', sha: null }
@@ -333,7 +330,7 @@ describe('POST /api/github/write-task-file', () => {
 			list: { ...CARD.list, id: 'review' }
 		});
 
-		expect(await res.json()).toEqual({ skipped: 'not the agent list' });
+		expect(res).toEqual({ skipped: 'not the agent list' });
 		expect(githubRequest).not.toHaveBeenCalled();
 	});
 });

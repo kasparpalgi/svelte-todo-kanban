@@ -1,5 +1,5 @@
 /** @file src/lib/server/runner/d1/hosted.ts */
-// hostedCards on D1: the same task file write-task-file builds, handed to the runner, and
+// hostedCards on D1: the same task file writeTaskFile builds, handed to the runner, and
 // each issue's card comments, which the runner mirrors to and from Gitea (klarity-claude-kit#50).
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { boards, comments, lists, todos } from '$lib/server/db/schema';

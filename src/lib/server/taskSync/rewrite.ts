@@ -1,33 +1,26 @@
-/** @file src/routes/api/github/update-task-file/+server.ts */
-import { json, error } from '@sveltejs/kit';
-import type { RequestHandler } from './$types';
+/** @file src/lib/server/taskSync/rewrite.ts */
+// A queued card's new text into its -TODO file; `updateTodo` runs this in `waitUntil`.
 import { getGithubToken, githubRequest } from '$lib/server/github';
-import { githubCard } from '$lib/server/github/routeCards';
+import { githubCard, ownEmail } from '$lib/server/github/routeCards';
 import { withPin } from '$lib/utils/agentMachine';
 import { buildDraftFile } from '$lib/server/taskfile';
 import { withComments } from '$lib/server/cardThread';
-import { opCtx } from '$lib/server/ops/run';
+import type { UserCtx } from '$lib/server/ops/op';
+import { serverLog } from '$lib/server/log';
 
-export const POST: RequestHandler = async ({ request: req, locals, platform }) => {
-	const session = await locals.auth();
-	if (!session?.user?.id) throw error(401, 'Unauthorized');
+export async function rewriteTaskFile(ctx: UserCtx, todoId: string) {
+	const todo = withPin(await githubCard(ctx, todoId), await ownEmail(ctx));
 
-	const { todoId }: { todoId?: string } = await req.json();
-	if (!todoId) throw error(400, 'Missing todoId');
-
-	const ctx = opCtx(session.user.id, platform);
-	const todo = withPin(await githubCard(ctx, todoId), session.user.email);
-
-	if (!todo?.task_file_path) return json({ skipped: 'no task file path' });
+	if (!todo?.task_file_path) return { skipped: 'no task file path' };
 
 	const board = todo?.list?.board;
-	if (!board?.github) return json({ skipped: 'board not connected to a repo' });
+	if (!board?.github) return { skipped: 'board not connected to a repo' };
 
 	const gh = typeof board.github === 'string' ? JSON.parse(board.github) : board.github;
 	const repo = `${gh.owner}/${gh.repo}`;
 
 	try {
-		const token = await getGithubToken(ctx, session.user.id);
+		const token = await getGithubToken(ctx, ctx.userId);
 		if (!token) throw new Error('GitHub not connected. Reconnect it in settings.');
 
 		// GET current file SHA
@@ -52,8 +45,9 @@ export const POST: RequestHandler = async ({ request: req, locals, platform }) =
 			})
 		});
 
-		return json({ success: true, path: todo.task_file_path });
+		return { success: true, path: todo.task_file_path };
 	} catch (err: any) {
-		return json({ success: false, message: err.message });
+		serverLog.warn('TaskFile', 'Failed to update task file', { repo, error: err.message });
+		return { success: false, message: err.message };
 	}
-};
+}
