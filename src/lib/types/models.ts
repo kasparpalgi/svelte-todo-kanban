@@ -239,6 +239,7 @@ export type TodoFields = {
 	agent_effort?: string | null;
 	agent_machine?: string | null;
 	agent_plan_first: boolean;
+	agent_sessions?: string | null;
 	min_hours?: number | null;
 	max_hours?: number | null;
 	actual_hours?: number | null;

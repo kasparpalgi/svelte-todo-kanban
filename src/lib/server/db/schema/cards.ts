@@ -48,7 +48,9 @@ export const todos = sqliteTable(
 		agent_model: text(),
 		agent_effort: text(),
 		agent_machine: text(),
-		agent_plan_first: bool().notNull().default(false)
+		agent_plan_first: bool().notNull().default(false),
+		// 'multi' | 'possible', null = one session. No CHECK: adding one rebuilds the table (0004).
+		agent_sessions: text()
 	},
 	(t) => [
 		// Card URLs: aliases are unique per user.

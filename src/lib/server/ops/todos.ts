@@ -70,6 +70,7 @@ export const updateTodo = defineOp({
 				agent_effort: z.string().max(40).nullable(),
 				agent_machine: z.string().max(100).nullable(),
 				agent_plan_first: z.boolean(),
+				agent_sessions: z.enum(['multi', 'possible']).nullable(),
 				list_id: z.guid(),
 				assigned_to: z.guid().nullable()
 			})

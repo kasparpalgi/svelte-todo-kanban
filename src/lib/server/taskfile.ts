@@ -121,6 +121,7 @@ export interface TaskCard {
 	agent_effort?: string | null;
 	agent_machine?: string | null;
 	agent_plan_first?: boolean | null;
+	agent_sessions?: string | null;
 	github_issue_number?: number | null;
 }
 
@@ -143,11 +144,25 @@ const machineLine = (card: TaskCard): string | null => {
 const PLAN_FIRST = '> Plan first';
 const planFirstLine = (card: TaskCard) => (card.agent_plan_first ? PLAN_FIRST : null);
 
-/** The `> Run with:` / `> Machine:` / `> Plan first` block, as the 0-3 lines that open the file. */
+/**
+ * `> Sessions: multi` — the card's dropdown (#289). dev-kit's /todo then builds a first part
+ * that ships by itself, files follow-ups for the rest and says what to run next; on
+ * `possibly multi` the agent decides that itself. One session is the default: no line.
+ */
+const SESSIONS: Record<string, string> = { multi: 'multi', possible: 'possibly multi' };
+const sessionsLine = (card: TaskCard) => {
+	const sessions = SESSIONS[card.agent_sessions ?? ''];
+	return sessions ? `> Sessions: ${sessions}` : null;
+};
+
+/** The `> Run with:` / `> Machine:` / `> Sessions:` / `> Plan first` lines that open the file. */
 function header(card: TaskCard, runWith: string | null): string[] {
-	const lines = [runWith && `> Run with: ${runWith}`, machineLine(card), planFirstLine(card)].filter(
-		(l): l is string => Boolean(l)
-	);
+	const lines = [
+		runWith && `> Run with: ${runWith}`,
+		machineLine(card),
+		sessionsLine(card),
+		planFirstLine(card)
+	].filter((l): l is string => Boolean(l));
 	return lines.length ? [...lines, ''] : [];
 }
 
@@ -204,20 +219,29 @@ export function ensureMachine(body: string, card: TaskCard): string {
 }
 
 /**
- * The `> Plan first` twin of {@link ensureMachine}: the box is usually ticked after the
- * draft was written, and unticking it must drop the line. Goes under the last header line.
+ * Swap the header line that starts with `start` for `line`, or drop it when `line` is null.
+ * A tier or machine added on top of an older header leaves a blank line in it: closed here.
  */
-export function ensurePlanFirst(body: string, card: TaskCard): string {
-	const existing = /^> Plan first[ \t]*$\n?/m;
-	if (!card.agent_plan_first) return body.replace(existing, '');
-	if (existing.test(body)) return body;
-	const head = /^(?:> (?:Run with|Machine):.*\n)+/.exec(body);
-	if (head) return body.replace(head[0], `${head[0]}${PLAN_FIRST}\n`);
-	return `${PLAN_FIRST}\n\n${body.replace(/^\s+/, '')}`;
+function ensureLine(body: string, start: string, line: string | null): string {
+	const head = /^(?:> (?:Run with|Machine|Sessions|Plan first).*\n+)*/.exec(body)?.[0] ?? '';
+	const lines = head.split('\n').filter((l) => l && !l.startsWith(start));
+	if (line) lines.push(line);
+	const rest = body.slice(head.length).trimStart();
+	return lines.length ? `${lines.join('\n')}\n\n${rest}` : rest;
 }
 
+/**
+ * The `> Sessions:` and `> Plan first` twins of {@link ensureMachine}: both are usually set
+ * after the draft was written, and going back to the default must drop the line.
+ */
+export const ensureSessions = (body: string, card: TaskCard) =>
+	ensureLine(body, '> Sessions:', sessionsLine(card));
+export const ensurePlanFirst = (body: string, card: TaskCard) =>
+	ensureLine(body, PLAN_FIRST, planFirstLine(card));
+
 /** The leading NNN of a task filename, or NaN. Issue numbers outgrow three digits. */
-export const numberOf = (filename: string) => Number.parseInt(/^(\d+)-/.exec(filename)?.[1] ?? '', 10);
+export const numberOf = (filename: string) =>
+	Number.parseInt(/^(\d+)-/.exec(filename)?.[1] ?? '', 10);
 
 /** Zero-padded to the three digits every existing file uses; wider numbers keep their width. */
 const pad = (n: number) => String(n).padStart(3, '0');

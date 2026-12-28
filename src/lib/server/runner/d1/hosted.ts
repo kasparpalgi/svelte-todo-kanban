@@ -28,7 +28,8 @@ export const hostedCards: RunnerD1Run<'hostedCards'> = async ({ d1 }, { repo }) 
 			agent_model: todos.agent_model,
 			agent_effort: todos.agent_effort,
 			agent_machine: todos.agent_machine,
-			agent_plan_first: todos.agent_plan_first
+			agent_plan_first: todos.agent_plan_first,
+			agent_sessions: todos.agent_sessions
 		})
 		.from(todos)
 		.innerJoin(lists, eq(lists.id, todos.list_id))

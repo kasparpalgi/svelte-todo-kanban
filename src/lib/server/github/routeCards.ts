@@ -20,6 +20,7 @@ export type GithubCard = {
 	agent_effort: string | null;
 	agent_machine: string | null;
 	agent_plan_first: boolean;
+	agent_sessions: string | null;
 	github_issue_number: number | null;
 	task_file_path: string | null;
 	comments: {
@@ -59,6 +60,7 @@ export async function githubCard(ctx: UserCtx, todoId: string): Promise<GithubCa
 			agent_effort: true,
 			agent_machine: true,
 			agent_plan_first: true,
+			agent_sessions: true,
 			github_issue_number: true,
 			task_file_path: true
 		},

@@ -40,6 +40,7 @@ const columns = {
 	agent_effort: true,
 	agent_machine: true,
 	agent_plan_first: true,
+	agent_sessions: true,
 	min_hours: true,
 	max_hours: true,
 	actual_hours: true,

@@ -499,6 +499,7 @@ function createTodosStore() {
 				| 'agent_effort'
 				| 'agent_machine'
 				| 'agent_plan_first'
+				| 'agent_sessions'
 			> & {
 				list_id?: string | null;
 				assigned_to?: string | null;

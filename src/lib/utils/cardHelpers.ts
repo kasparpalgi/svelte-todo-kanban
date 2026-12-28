@@ -37,7 +37,8 @@ export const todoEditSchema = z.object({
 	// Only the machines a runner actually answers to. A card naming anything else would
 	// produce a task file no runner claims, and it would sit in the queue silently.
 	agent_machine: z.enum(AGENT_MACHINES).nullable().optional(),
-	agent_plan_first: z.boolean().optional()
+	agent_plan_first: z.boolean().optional(),
+	agent_sessions: z.enum(['multi', 'possible']).nullable().optional()
 });
 
 export function formatLocalizedDate(dateString: string, lang: string): string {

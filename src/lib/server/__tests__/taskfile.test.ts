@@ -7,6 +7,7 @@ import {
 	ensureFooter,
 	ensureMachine,
 	ensurePlanFirst,
+	ensureSessions,
 	ensureRunWith,
 	findTaskFileRenames,
 	nextNumber,
@@ -412,5 +413,38 @@ describe('ensurePlanFirst', () => {
 describe('todoPathFor a blocked file', () => {
 	it('re-queues it under its own name', () => {
 		expect(todoPathFor('doc/todo/070-plan-BLOCKED.md', 70)).toBe('doc/todo/070-plan-TODO.md');
+	});
+});
+
+describe('> Sessions:', () => {
+	const multi = { id: 'abc', title: 'x', agent_sessions: 'multi' };
+	const possible = { ...multi, agent_sessions: 'possible' };
+
+	it('is written for the two bigger sizes, and not for one session', () => {
+		const file = (card: object) => buildTaskFile({ id: 'abc', title: 'x', ...card });
+		expect(file(multi)).toMatch(/^> Sessions: multi\n\n# x/);
+		expect(file({ ...possible, agent_model: 'opus-5.6', agent_plan_first: true })).toMatch(
+			/^> Run with: Opus 5\.6 \/ high\n> Sessions: possibly multi\n> Plan first\n\n# x/
+		);
+		expect(file({ agent_sessions: null })).not.toContain('> Sessions:');
+	});
+
+	it('is reconciled on a draft: added, changed and dropped', () => {
+		const body = '> Run with: Opus 5 / high\n\n# T\n';
+		const queued = ensureSessions(body, multi);
+		expect(queued).toBe('> Run with: Opus 5 / high\n> Sessions: multi\n\n# T\n');
+		expect(ensureSessions(queued, multi)).toBe(queued);
+		expect(ensureSessions(queued, possible)).toBe(
+			'> Run with: Opus 5 / high\n> Sessions: possibly multi\n\n# T\n'
+		);
+		expect(ensureSessions(queued, { id: 'abc', title: 'x' })).toBe(body);
+	});
+
+	it('keeps the header one block, and leaves a line quoted in the body alone', () => {
+		expect(ensureSessions('> Plan first\n\n# T\n', multi)).toBe(
+			'> Plan first\n> Sessions: multi\n\n# T\n'
+		);
+		const quoted = '# T\n\n> Sessions: multi\n';
+		expect(ensureSessions(quoted, { id: 'abc', title: 'x' })).toBe(quoted);
 	});
 });

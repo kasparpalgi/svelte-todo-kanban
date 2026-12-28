@@ -116,6 +116,13 @@ describe('card writes', () => {
 		expect(await status(run('updateTodo', { id: T1, set: { list_id: L } }))).toBe(200);
 	});
 
+	it('updateTodo: keeps the sessions size, and takes no other', async () => {
+		const set = (agent_sessions: unknown) => run('updateTodo', { id: T1, set: { agent_sessions } });
+		expect(await set('possible')).toMatchObject({ agent_sessions: 'possible' });
+		expect(await set(null)).toMatchObject({ agent_sessions: null });
+		expect(() => set('many')).toThrow(/Invalid option/);
+	});
+
 	it('updateTodo: ISO times, one activity row, and no assigned_to', async () => {
 		const card = await run('updateTodo', {
 			id: T1,

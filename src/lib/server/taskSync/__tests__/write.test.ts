@@ -295,6 +295,12 @@ describe('writeTaskFile', () => {
 		expect(writtenFile()?.body).toMatch(/^> Run with: Opus 5 \/ high\n> Plan first\n\n# /);
 	});
 
+	it('writes > Sessions into a draft made before the size was picked', async () => {
+		repoWithDraft('> Run with: Opus 5 / high\n\n# Drag\n\nRefactor it properly.\n');
+		await call({ agent_sessions: 'multi' } as never);
+		expect(writtenFile()?.body).toMatch(/^> Run with: Opus 5 \/ high\n> Sessions: multi\n\n# /);
+	});
+
 	it('does nothing when the list is not the board agent list', async () => {
 		const res = await call({
 			list: { ...CARD.list, board: { ...CARD.list.board, settings: { agent_list_id: 'other' } } }
@@ -344,7 +350,7 @@ describe('card query', () => {
 		expect(src).toMatch(/agent_model: true,\s+agent_effort: true/);
 	});
 
-	it('selects agent_plan_first', () => {
-		expect(src).toMatch(/agent_machine: true,\s+agent_plan_first: true/);
+	it('selects agent_plan_first and agent_sessions', () => {
+		expect(src).toMatch(/agent_plan_first: true,\s+agent_sessions: true/);
 	});
 });

@@ -13,6 +13,7 @@ import {
 	ensureMachine,
 	ensurePlanFirst,
 	ensureRunWith,
+	ensureSessions,
 	nextNumber,
 	todoPathFor
 } from '$lib/server/taskfile';
@@ -66,10 +67,13 @@ const encode = (body: string) => Buffer.from(body, 'utf8').toString('base64');
  * since an agent may have written it with more; otherwise the card does.
  */
 function publishedBody(draft: string, card: QueuedCard): string {
-	const body = draft.includes(toText(card.content))
-		? ensureFooter(ensurePlanFirst(ensureMachine(ensureRunWith(draft, card), card), card), card)
-		: buildTaskFile(card);
-	return withComments(body, card.comments);
+	if (!draft.includes(toText(card.content)))
+		return withComments(buildTaskFile(card), card.comments);
+	const steps = [ensureRunWith, ensureMachine, ensureSessions, ensurePlanFirst, ensureFooter];
+	return withComments(
+		steps.reduce((body, step) => step(body, card), draft),
+		card.comments
+	);
 }
 
 /** Swap a draft (no -TODO) for its TODO file in one commit. */

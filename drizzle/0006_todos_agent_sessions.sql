@@ -1,0 +1,1 @@
+ALTER TABLE `todos` ADD `agent_sessions` text;

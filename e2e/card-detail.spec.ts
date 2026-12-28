@@ -41,6 +41,21 @@ test.describe.serial('Card detail', () => {
 		await expect(page).not.toHaveURL(/[?&]card=/);
 	});
 
+	test('keeps the picked Agent Sessions size, one session by default', async () => {
+		let sessions = (await openCard()).getByLabel('Agent Sessions');
+		await expect(sessions.locator('option:checked')).toHaveText('One session');
+		for (const size of ['Multi session', 'Possibly multi-session', 'One session']) {
+			await sessions.selectOption({ label: size });
+			await page.getByRole('dialog').getByRole('button', { name: 'Save' }).first().click();
+			await expect(page).not.toHaveURL(/[?&]card=/);
+			await page.reload();
+			sessions = (await openCard()).getByLabel('Agent Sessions');
+			await expect(sessions.locator('option:checked')).toHaveText(size);
+		}
+		await page.keyboard.press('Escape');
+		await expect(page).not.toHaveURL(/[?&]card=/);
+	});
+
 	test('shows an accessible upload area after "Attach images"', async () => {
 		const dialog = await openCard();
 		await expect(dialog.getByText(/Attachments \(\d+\)/)).toBeVisible();

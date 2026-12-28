@@ -42,7 +42,8 @@
 		Priority,
 		AgentModel,
 		AgentEffort,
-		AgentMachine
+		AgentMachine,
+		AgentSessions
 	} from '$lib/types/todo';
 
 	let { todo, lang, onClose }: CardDetailViewProps = $props();
@@ -81,7 +82,8 @@
 		agent_model: (initial.agent_model as AgentModel | null) ?? null,
 		agent_effort: (initial.agent_effort as AgentEffort | null) ?? null,
 		agent_machine: untrack(() => pinned) ?? (initial.agent_machine as AgentMachine | null) ?? null,
-		agent_plan_first: initial.agent_plan_first ?? false
+		agent_plan_first: initial.agent_plan_first ?? false,
+		agent_sessions: (initial.agent_sessions as AgentSessions | null) ?? null
 	});
 
 	let selectedDate = $state<DateValue | undefined>(
@@ -121,7 +123,8 @@
 			agent_model: editData.agent_model,
 			agent_effort: editData.agent_effort,
 			agent_machine: editData.agent_machine,
-			agent_plan_first: editData.agent_plan_first
+			agent_plan_first: editData.agent_plan_first,
+			agent_sessions: editData.agent_sessions
 		});
 	}
 
@@ -261,6 +264,7 @@
 				agent_effort: validatedData.agent_effort || null,
 				agent_machine: validatedData.agent_machine || null,
 				agent_plan_first: validatedData.agent_plan_first ?? false,
+				agent_sessions: validatedData.agent_sessions || null,
 				...(list && { list_id: list.id, sort_order: lastOn(list.id) })
 			});
 
@@ -699,6 +703,22 @@
 								<option value={machine}>{$t(`card.agent_machine_${machine}`)}</option>
 							{/each}
 						{/if}
+					</select>
+				</div>
+
+				<!-- Writes `> Sessions:`: a bigger task ships a first part and files follow-ups for the rest. -->
+				<div>
+					<Label for="agent-sessions" class="mb-2 flex items-center gap-2">
+						{$t('card.agent_sessions_label')}
+					</Label>
+					<select
+						id="agent-sessions"
+						bind:value={editData.agent_sessions}
+						class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+					>
+						<option value={null}>{$t('card.agent_sessions_one')}</option>
+						<option value="multi">{$t('card.agent_sessions_multi')}</option>
+						<option value="possible">{$t('card.agent_sessions_possible')}</option>
 					</select>
 				</div>
 

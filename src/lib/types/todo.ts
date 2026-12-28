@@ -6,6 +6,9 @@ export type Priority = 'low' | 'medium' | 'high';
 export type AgentModel = 'fable' | 'opus' | 'sonnet' | 'haiku' | 'gemini';
 export type AgentEffort = 'low' | 'medium' | 'high';
 
+/** How big the card is for the agent; null is one session. */
+export type AgentSessions = 'multi' | 'possible';
+
 export type { AgentMachine } from '$lib/utils/agentMachine';
 
 /**
