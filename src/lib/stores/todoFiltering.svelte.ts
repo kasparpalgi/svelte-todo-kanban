@@ -116,7 +116,10 @@ function createTodoFilteringStore() {
 
 			if (state.filters.search) {
 				const searchTerm = state.filters.search.toLowerCase();
-				const titleMatch = todo.title.toLowerCase().includes(searchTerm);
+				const issue = todo.github_issue_number;
+				const titleMatch =
+					todo.title.toLowerCase().includes(searchTerm) ||
+					(!!issue && [`${issue}`, `#${issue}`].includes(searchTerm));
 
 				// Content: the board holds no bodies (#211), so the server match or a loaded body
 				if (state.filters.searchContent) {

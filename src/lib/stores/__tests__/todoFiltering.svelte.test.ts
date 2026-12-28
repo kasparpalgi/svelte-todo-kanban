@@ -444,6 +444,23 @@ describe('TodoFilteringStore', () => {
 			expect(todoFilteringStore.getCompletedTodos(todos)).toHaveLength(2);
 		});
 
+		it('finds a card by its GitHub issue number (#288)', () => {
+			const todos = [
+				boardTodo('1', { title: 'Alpha', github_issue_number: 175 }),
+				boardTodo('2', { title: 'Beta', github_issue_number: 1750 }),
+				boardTodo('3', { title: 'After #175' }),
+				boardTodo('4', { title: 'Gamma', github_issue_number: null })
+			];
+			const find = (term: string) => {
+				todoFilteringStore.setFilter('search', term);
+				return todoFilteringStore.filterTodos(todos).map((t) => t.id);
+			};
+			todoFilteringStore.setBoard('board1');
+			expect(find('175')).toEqual(['1', '3']);
+			expect(find('#1750')).toEqual(['2']);
+			expect(find('null')).toEqual([]);
+		});
+
 		it('clearAllFilters cancels a pending debounced search', () => {
 			vi.useFakeTimers();
 			todoFilteringStore.setBoard('board1');

@@ -6,6 +6,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { todosStore } from '$lib/stores/todos.svelte';
+	import { todoFilteringStore } from '$lib/stores/todoFiltering.svelte';
 	import { t } from '$lib/i18n';
 	import { actionState } from '$lib/stores/states.svelte';
 	import { listsStore } from '$lib/stores/listsBoards.svelte.js';
@@ -195,6 +196,16 @@
 					.catch((e) => console.error('[BoardPage] loadMyInvitations error:', e))
 			);
 		}
+	});
+
+	// Opening a card ends the search that found it (#288)
+	$effect(() => {
+		if (!openCardId) return;
+		untrack(() => {
+			if (!todoFilteringStore.filters.search) return;
+			todoFilteringStore.clearAllFilters();
+			actionState.showFilters = false;
+		});
 	});
 
 	async function handleAddTodo() {

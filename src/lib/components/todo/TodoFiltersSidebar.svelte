@@ -11,10 +11,9 @@
 	import { boardMembersStore } from '$lib/stores/boardMembers.svelte';
 	import { listsStore } from '$lib/stores/listsBoards.svelte';
 	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Separator } from '$lib/components/ui/separator';
-	import { Checkbox } from '$lib/components/ui/checkbox';
+	import FilterSearch from './FilterSearch.svelte';
 	import {
 		DropdownMenu,
 		DropdownMenuContent,
@@ -22,7 +21,6 @@
 		DropdownMenuCheckboxItem
 	} from '$lib/components/ui/dropdown-menu';
 	import {
-		Search,
 		ArrowUpNarrowWide,
 		ArrowDownWideNarrow,
 		Calendar,
@@ -33,11 +31,7 @@
 		Tag,
 		AlertCircle
 	} from 'lucide-svelte';
-	import { onMount, untrack } from 'svelte';
-
-	let searchTerm = $state(todoFilteringStore.filters.search || '');
-	let searchInput = $state<HTMLInputElement | null>(null);
-	const searchContentEnabled = $derived(!!todoFilteringStore.filters.searchContent);
+	import { onMount } from 'svelte';
 
 	const user = $derived(userStore.user);
 	const members = $derived(boardMembersStore.members);
@@ -49,32 +43,6 @@
 			await boardMembersStore.loadMembers(currentBoard.id);
 		}
 	});
-
-	// Keep the input in sync when the search filter is cleared elsewhere (banner, board switch)
-	$effect(() => {
-		if (!todoFilteringStore.filters.search) untrack(() => (searchTerm = ''));
-	});
-
-	// Ctrl/Cmd+F opens the sidebar and asks for the search field to be focused
-	$effect(() => {
-		if (actionState.focusFilterSearch && searchInput) {
-			searchInput.focus();
-			searchInput.select();
-			actionState.focusFilterSearch = false;
-		}
-	});
-
-	function handleSearchInput() {
-		if (todoFilteringStore.setSearchFilter) {
-			todoFilteringStore.setSearchFilter(searchTerm);
-		} else {
-			if (searchTerm.trim()) {
-				todoFilteringStore.setFilter('search', searchTerm.trim());
-			} else {
-				todoFilteringStore.clearFilter('search');
-			}
-		}
-	}
 
 	function toggleFilter(key: string, value: any) {
 		if (todoFilteringStore.filters[key as keyof typeof todoFilteringStore.filters] === value) {
@@ -89,19 +57,6 @@
 		const direction: SortDirection =
 			currentSorting.order === order && currentSorting.direction === 'asc' ? 'desc' : 'asc';
 		todoFilteringStore.setSorting(order, direction);
-	}
-
-	function clearAllFilters() {
-		todoFilteringStore.clearAllFilters();
-		searchTerm = '';
-	}
-
-	function handleSearchContentToggle() {
-		if (!searchContentEnabled) {
-			todoFilteringStore.setFilter('searchContent', true);
-		} else {
-			todoFilteringStore.clearFilter('searchContent');
-		}
 	}
 
 	function togglePriority(priority: string) {
@@ -193,7 +148,12 @@
 					{activeFilterCount}
 					{activeFilterCount === 1 ? $t('filters.active_filter') : $t('filters.active_filters')}
 				</Badge>
-				<Button variant="ghost" size="sm" onclick={clearAllFilters} class="h-6 text-xs">
+				<Button
+					variant="ghost"
+					size="sm"
+					onclick={todoFilteringStore.clearAllFilters}
+					class="h-6 text-xs"
+				>
 					{$t('filters.clear_all')}
 				</Button>
 			</div>
@@ -201,34 +161,7 @@
 
 		<Separator />
 
-		<div class="space-y-2">
-			<label for="filter-search" class="text-sm font-medium">{$t('filters.search')}</label>
-			<div class="relative">
-				<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-				<Input
-					id="filter-search"
-					type="text"
-					placeholder={$t('filters.search_placeholder')}
-					bind:ref={searchInput}
-					bind:value={searchTerm}
-					oninput={handleSearchInput}
-					class="pl-9"
-				/>
-			</div>
-			<div class="flex items-center gap-2 pl-1">
-				<Checkbox
-					id="search-content"
-					checked={searchContentEnabled}
-					onCheckedChange={handleSearchContentToggle}
-				/>
-				<label
-					for="search-content"
-					class="cursor-pointer text-sm text-muted-foreground select-none"
-				>
-					{$t('filters.search_content')}
-				</label>
-			</div>
-		</div>
+		<FilterSearch />
 
 		<Separator />
 
@@ -462,6 +395,7 @@
 	</div>
 </div>
 
+<!-- Phones only: there the sidebar covers the board. Elsewhere the cards stay clickable (#288). -->
 <div
 	tabindex="0"
 	aria-label="Close sort/filter"
@@ -471,6 +405,6 @@
 			actionState.showFilters = false;
 		}
 	}}
-	class="fixed inset-0 z-40 bg-black/20"
+	class="fixed inset-0 z-40 bg-black/20 md:hidden"
 	onclick={() => (actionState.showFilters = false)}
 ></div>
