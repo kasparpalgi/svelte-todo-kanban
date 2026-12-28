@@ -53,11 +53,14 @@ how full its context is, so the skill has a command that reads it from the sessi
 - Looked at in the browser at desktop and phone width. Dark mode not looked at; same classes as its neighbours.
 - D1: staging and production migrated, 2471 production cards before and after. Restore bookmark from before:
   `00001248-00000114-0000514f-02249c6098472c2be82bf8e11de2f27b`.
+- Live on www.todzz.eu after the deploy: the new test passes. The first two tries, right after the deploy, got a
+  sign-in page with no texts on it; 12 of 12 loads were fine shortly after. #288 saw an error screen at the same
+  moment, so each deploy seems to break sign-in briefly. Cause not looked into.
 - Not tried: a real agent run on a `> Sessions:` card. The first such card will be the test.
 
 **Deviations**
 - The agent's behaviour is in the dev-kit plugin (klarity-claude-kit), as `CLAUDE.md` asks, not in this repo.
 - Dell's installed plugin was 0.20.0, too old even for "Plan first"; updated to 0.27.0. The other machines were
   not checked. Until theirs is updated they see the line but not the new rules or the budget. Follow-up in
-  klarity-claude-kit: `063-pluginUpdatesItself.md`.
+  klarity-claude-kit: `064-pluginUpdatesItself.md`.
 - Gemini cards run through aider, which has no `/todo` skill, so the dropdown does nothing for them.
