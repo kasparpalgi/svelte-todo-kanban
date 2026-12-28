@@ -42,6 +42,9 @@ _GitHub issue #288 — end the commit subject with `(#288)`._
   green. The 3 new search tests pass.
 - Tried by script on a local board with 84 numbered cards, at desktop and phone size: `175`, the
   completed `#130`, a number that does not exist, and a search with 7 results (no scrolling).
+- Live on www.todzz.eu after the deploy: the 3 new tests pass. A first try seconds after the deploy
+  got the app's error screen on `/signin`; the page then loaded without errors 3 times out of 3, so
+  it looks like a page caught while the new version was rolling out.
 
 **Deviations**
 
