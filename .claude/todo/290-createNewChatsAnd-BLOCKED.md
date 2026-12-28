@@ -128,7 +128,5 @@ from the same and from another folder.
 
 **Deviations**: None.
 
-**Found on the way, not part of this task**: cards may have the hole question 2 is about. Sign-up is open,
-the runners' `boards` op returns every user's connected boards, and I found no check on whose cards they
-run. So a stranger's board with a public repo might get its cards run on your computers, without permission
-prompts. I read this in the code and did not try it. It deserves its own card, before this one.
+**Also**: one finding outside this task is in this run's last message (session log on dell), not here,
+because this repo is public. Please read it before approving.
