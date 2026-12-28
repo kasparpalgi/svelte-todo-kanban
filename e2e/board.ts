@@ -59,7 +59,7 @@ export async function addCards(list: Locator, titles: string[]) {
 export async function deleteList(page: Page, list: Locator) {
 	try {
 		await closeModals(page);
-		await list.getByRole('button').nth(1).click(); // list menu (ellipsis)
+		await list.locator('button[aria-haspopup="menu"]').click(); // list menu (ellipsis)
 		await page.getByRole('menuitem', { name: /delete list/i }).click(); // confirm auto-accepted
 		await expect(list).toBeHidden({ timeout: 5000 });
 	} catch {

@@ -43,6 +43,11 @@ _GitHub issue #287 — end the commit subject with `(#287)`._
 - Local e2e: 24 passed, 10 failed, 1 did not run. The failures are the stale specs of #284 (9 in
   `log-viewer.spec.ts`, 1 in `card-detail.spec.ts`), so `npm test` as a whole is not green.
 - New e2e covers 1 and 3. The setting was checked on, then off, with a throwaway browser test.
+- Live on www.todzz.eu after the deploy: the new spec passes 3 of 3 and `todo-drag-reorder` 2 of 2,
+  one spec at a time. Run in parallel there they fail: both edit the one test board, and live
+  updates move each other's columns.
+- Seen on the way, older than this task: a card dragged within a moment of being created snaps
+  back, because it is redrawn when its real id arrives. The new spec waits for that.
 - Not tried on a touch device.
 
 **Deviations** — `npm run db:local` failed in a fresh worktree; fixed here (point 4 of #284).

@@ -29,6 +29,8 @@ test.describe.serial('Board ease of use', () => {
 	test('drops a card straight into the space below a short list', async () => {
 		const last = cards[cards.length - 1];
 		const card = long.locator('[data-todo-id]', { hasText: last });
+		// Saved first: a card is redrawn when its real id arrives, which ends a drag under way.
+		await expect(card.locator('a[aria-keyshortcuts]')).toHaveAttribute('href', /card=card7-/);
 		await card.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));
 		const src = await card.boundingBox();
 		const column = await short.boundingBox();
