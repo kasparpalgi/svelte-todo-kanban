@@ -61,24 +61,39 @@
 		{
 			// Upstream shadcn-svelte pattern: a part imports its own index barrel.
 			"files": ["src/lib/components/ui/**"],
-			"rules": { "circular-dependencies": "off" }
+			"rules": { "circular-dependency": "off" }
 		}
 	],
 	"rules": {
 		// SvelteKit bundles client deps at build time and Vercel installs devDependencies,
 		// so UI libraries living in devDependencies is the template default, not a bug.
-		"dev-dependencies-in-production": "off",
+		"dev-dependency-in-production": "off",
 		// Complexity is tracked, not gated: 337 functions exceed the defaults (259 only on
 		// CRAP estimated without coverage). Refactor hotspots incrementally — see
 		// `npx fallow health --targets`.
-		"complexity-cyclomatic": "warn",
-		"complexity-cognitive": "warn",
-		"complexity-crap": "warn"
+		// Fallow 4 lowered these from "error" to "warn"; kept as errors.
+		"duplicate-export": "error",
+		"dynamic-segment-name-conflict": "error",
+		"misconfigured-dependency-override": "error",
+		"route-collision": "error",
+		"unresolved-catalog-reference": "error",
+		"unresolved-import": "error",
+		"unused-class-member": "error",
+		"unused-enum-member": "error",
+		"unused-file": "error",
+		"high-cyclomatic-complexity": "warn",
+		"high-cognitive-complexity": "warn",
+		"high-crap-score": "warn"
 	},
-	"duplicates": {
-		"ignore": ["src/lib/components/ui/**"],
+	"duplication": {
+		"ignore": ["src/lib/components/ui/**", "**/*.test.*", "**/*.spec.*", "**/__tests__/**"],
 		// Ratchet: today's level is 5.9% (73 clone groups, e.g. Card/NoteImageManager share
 		// ~180 lines). Fail if it grows; lower this as clones get extracted (#206).
-		"threshold": 6
+		"threshold": 6,
+		"mode": "exact",
+		"ignoreSymlinks": false,
+		"tests": {
+			"ignore": false
+		}
 	}
 }
