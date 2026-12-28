@@ -19,6 +19,8 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Plus, RefreshCw, ChevronDown, AlertTriangle, X } from 'lucide-svelte';
 	import KanbanColumn from './KanbanColumn.svelte';
+	import ColumnDropZone from './ColumnDropZone.svelte';
+	import { canCompleteOn } from '$lib/utils/reviewList';
 	import { autoScrollIntent, sortOrderChanges, type ScrollIntent } from '$lib/utils/cardDrag';
 	import type { TodoFields } from '$lib/types/models';
 	import type { CardMoveDirection } from '$lib/types/todo';
@@ -341,12 +343,12 @@
 			}
 		}
 
-		// check for empty list area
+		// Anywhere else in a column, the space below a short list included: the end of that list
 		if (!foundValidTarget) {
 			for (const el of elements) {
-				const listEl = el.closest('[data-list-id]');
+				const listEl = el.closest('[data-list-column]');
 				if (listEl && !el.closest('[data-todo-id]')) {
-					const listId = listEl.getAttribute('data-list-id')!;
+					const listId = listEl.getAttribute('data-list-column')!;
 					const sourceListId = draggedTodo!.list?.id || 'inbox';
 					const allCards = Array.from(listEl.querySelectorAll('[data-todo-id]'));
 
@@ -594,7 +596,7 @@
 					(sum, todo) => sum + (todo.claude_usages_aggregate?.aggregate?.sum?.cost_usd ?? 0),
 					0
 				)}
-				<div class="w-80 flex-shrink-0">
+				<div class="flex w-80 flex-shrink-0 flex-col" data-list-column={list.id}>
 					<KanbanColumn
 						list={{
 							id: list.id,
@@ -607,6 +609,11 @@
 						{todos}
 						{draggedTodo}
 						{dropTarget}
+						canComplete={canCompleteOn(
+							list,
+							kanbanLists().map((g) => g.list),
+							!!user?.settings?.complete_only_in_review
+						)}
 						onDragStart={handleDragStart}
 						onDragEnd={handleDragEnd}
 						onMoveCard={handleMoveCard}
@@ -636,6 +643,11 @@
 							{formatUsd(listCost)}
 						</div>
 					{/if}
+					<ColumnDropZone
+						listName={list.name}
+						active={!!draggedTodo && (draggedTodo.list?.id || 'inbox') !== list.id}
+						over={dropTarget?.listId === list.id}
+					/>
 				</div>
 			{/each}
 
@@ -656,12 +668,20 @@
 								<div
 									class="group rounded border p-2 text-sm line-through opacity-60 transition-opacity hover:opacity-100"
 								>
-									<div class="flex items-center justify-between">
-										<span>{todo.title}</span>
+									<div class="flex items-center justify-between gap-2">
+										<a
+											href={todo.alias ? `?card=${todo.alias}` : undefined}
+											data-sveltekit-noscroll
+											class="min-w-0 flex-1 [overflow-wrap:anywhere]"
+										>
+											{todo.title}
+										</a>
 										<Button
 											variant="ghost"
 											size="sm"
 											class="h-4 w-4 p-0 opacity-0 group-hover:opacity-100"
+											aria-label={$t('todo.mark_incomplete')}
+											title={$t('todo.mark_incomplete')}
 											onclick={() => toggleTodoCompletion(todo.id)}
 										>
 											<RefreshCw class="h-3 w-3" />

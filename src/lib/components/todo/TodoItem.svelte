@@ -46,6 +46,7 @@
 		todo,
 		isDragging = false,
 		showDropAbove = false,
+		canComplete = true,
 		onDragStart,
 		onDragEnd,
 		onMoveCard,
@@ -493,20 +494,22 @@
 								</div>
 							{/if}
 
-							<button
-								onclick={toggleComplete}
-								disabled={!canEdit}
-								class="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 border-muted-foreground transition-colors hover:border-primary {todo.completed_at
-									? 'border-primary bg-primary'
-									: ''}"
-								aria-label={todo.completed_at
-									? $t('todo.mark_incomplete')
-									: $t('todo.mark_complete')}
-							>
-								{#if todo.completed_at}
-									<Check class="h-3 w-3 text-primary-foreground" />
-								{/if}
-							</button>
+							{#if canComplete || todo.completed_at}
+								<button
+									onclick={toggleComplete}
+									disabled={!canEdit}
+									class="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 border-muted-foreground transition-colors hover:border-primary {todo.completed_at
+										? 'border-primary bg-primary'
+										: ''}"
+									aria-label={todo.completed_at
+										? $t('todo.mark_incomplete')
+										: $t('todo.mark_complete')}
+								>
+									{#if todo.completed_at}
+										<Check class="h-3 w-3 text-primary-foreground" />
+									{/if}
+								</button>
+							{/if}
 
 							<div class="min-w-0 flex-1 pr-8">
 								{#if onMoveCard && canEdit}

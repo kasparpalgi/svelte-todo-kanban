@@ -2,6 +2,7 @@
 // A pushed commit that renames a task file -TODO → -DONE (or -BLOCKED) moves its card to
 // Review, says so on the card and closes the issue, unless the runner ran the card: the
 // runner closes those itself.
+import { isReviewList } from '$lib/utils/reviewList';
 import { getGithubToken, githubRequest } from '$lib/server/github';
 import type { Ctx } from '$lib/server/ops/op';
 import type { TaskFileRename } from '$lib/server/taskfile';
@@ -74,7 +75,7 @@ export async function handleTaskFileDone(
 		return;
 	}
 
-	const review = lists.find((l) => /review/i.test(l.name));
+	const review = lists.find(isReviewList);
 	if (!review) console.log(`[016] No Review list on board, skipping move`);
 	const owner = card.ownerId ?? board.user_id;
 	const sha = commit.id.substring(0, 7);

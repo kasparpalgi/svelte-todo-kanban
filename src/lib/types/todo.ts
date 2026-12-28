@@ -39,6 +39,8 @@ export interface TodoItemProps {
 	isDragging?: boolean;
 	showDropAbove?: boolean;
 	listId: string;
+	/** False hides the done checkbox (#287). */
+	canComplete?: boolean;
 	onDragStart: (todo: BoardTodo) => void;
 	onDragEnd: () => void;
 	onMoveCard?: (todo: BoardTodo, direction: CardMoveDirection) => void;
@@ -78,6 +80,7 @@ export type KanbanColumnProps = {
 		index: number;
 		position: 'above' | 'below';
 	} | null;
+	canComplete?: boolean;
 	onDragStart: (todo: BoardTodo) => void;
 	onDragEnd: () => void;
 	onMoveCard?: (todo: BoardTodo, direction: CardMoveDirection) => void;

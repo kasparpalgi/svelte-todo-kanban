@@ -31,6 +31,7 @@
 		todos,
 		draggedTodo,
 		dropTarget,
+		canComplete = true,
 		onDragStart,
 		onDragEnd,
 		onMoveCard,
@@ -145,7 +146,7 @@
 	}
 </script>
 
-<div class="h-full">
+<div>
 	<Card data-list-id={list.id} class="h-fit transition-all duration-200">
 		<CardHeader class="pb-2">
 			<div class="flex items-center justify-between">
@@ -271,6 +272,7 @@
 							isDragging={isDraggedCard}
 							showDropAbove={showAbove}
 							listId={list.id}
+							{canComplete}
 							{onDragStart}
 							{onDragEnd}
 							{onMoveCard}

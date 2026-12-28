@@ -112,6 +112,14 @@
 		}
 	}
 
+	/** Off (default): every card has the done checkbox. On: only cards on the Review list (#287). */
+	function toggleCompleteOnlyInReview(checked: boolean) {
+		if (!user?.id) return;
+		userStore.updateUser(user.id, {
+			settings: { ...(user.settings || {}), complete_only_in_review: checked }
+		});
+	}
+
 	async function handleLogout() {
 		listsStore.reset();
 		userStore.reset();
@@ -281,6 +289,24 @@
 						<Switch
 							checked={formData.darkMode}
 							onCheckedChange={toggleDarkMode}
+							disabled={userStore.loading}
+						/>
+					</div>
+
+					<div class="flex items-center justify-between gap-4">
+						<div class="space-y-0.5">
+							<Label for="complete-only-in-review">
+								{$t('settings.appearance.complete_only_in_review')}
+							</Label>
+							<p class="text-sm text-muted-foreground">
+								{$t('settings.appearance.complete_only_in_review_description')}
+							</p>
+						</div>
+						<Switch
+							id="complete-only-in-review"
+							bind:checked={
+								() => !!user.settings?.complete_only_in_review, toggleCompleteOnlyInReview
+							}
 							disabled={userStore.loading}
 						/>
 					</div>

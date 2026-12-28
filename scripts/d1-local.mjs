@@ -5,7 +5,7 @@
 // before `users`, which `wrangler d1 execute` refuses with foreign keys on, so node:sqlite
 // loads it into wrangler's local SQLite file with them off.
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import 'dotenv/config';
 
@@ -22,6 +22,7 @@ const wrangler = (...args) =>
 		shell: process.platform === 'win32'
 	});
 
+mkdirSync('.wrangler', { recursive: true }); // missing in a fresh worktree
 wrangler('d1', 'export', 'todzz-staging', '--env', 'staging', '--remote', '--output', dump);
 rmSync('.wrangler/state/v3/d1', { recursive: true, force: true });
 wrangler('d1', 'execute', 'todzz', '--local', '--command', 'SELECT 1'); // creates the file
