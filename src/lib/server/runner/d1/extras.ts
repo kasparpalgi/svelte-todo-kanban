@@ -10,6 +10,7 @@ import {
 } from '$lib/server/db/schema';
 import { OpError } from '$lib/server/ops/op';
 import { inChunks, iso } from '$lib/server/ops/d1/sql';
+import { requeueStuck as requeue } from '$lib/server/taskSync/stuck';
 import { stampCard, tell } from './cards';
 import type { RunnerD1Run } from './types';
 
@@ -177,3 +178,5 @@ export const usage: RunnerD1Run<'usage'> = async ({ d1 }, { since }) => {
 		todo: card === null ? null : { agent_effort }
 	}));
 };
+
+export const requeueStuck: RunnerD1Run<'requeueStuck'> = (ctx) => requeue(ctx);

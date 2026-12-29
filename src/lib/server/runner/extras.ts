@@ -94,3 +94,9 @@ export const usage = defineOp({
 	auth: 'public',
 	input: z.object({ since: time })
 });
+
+/** Writes the task files that never got written: the Worker's hourly cron (#292). */
+export const requeueStuck = defineOp({
+	auth: 'public',
+	input: z.object({})
+});

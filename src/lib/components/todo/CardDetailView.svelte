@@ -25,6 +25,7 @@
 	import RichTextEditor from '$lib/components/editor/RichTextEditor.svelte';
 	import { getEditorMarkdown } from '$lib/utils/markdown';
 	import VoiceInput from '$lib/components/todo/VoiceInput.svelte';
+	import { runPlanPass } from '$lib/api/planPass';
 	import AITaskButton from '$lib/components/todo/AITaskButton.svelte';
 	import CardLabelManager from '$lib/components/todo/CardLabelManager.svelte';
 	import CardAssignee from '$lib/components/todo/CardAssignee.svelte';
@@ -408,23 +409,6 @@
 		}
 	}
 
-	async function runPlanPass(todoId: string, content: string, title: string) {
-		try {
-			const res = await fetch('/api/ai/plan', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ content, title })
-			});
-			if (!res.ok) return;
-			const data = await res.json();
-			if (data.changed) {
-				todosStore.updateTodo(todoId, { content: data.content });
-			}
-		} catch {
-			// Non-blocking: silently ignore plan pass errors
-		}
-	}
-
 	function getCleanContent(): string {
 		if (!editor) return todo.content || '';
 		const editorInstance = get(editor);
@@ -537,6 +521,7 @@
 						useContextualCorrection={!!editor}
 					/>
 					<AITaskButton
+						todoId={todo.id}
 						onResult={handleAITaskResult}
 						title={editData.title || ''}
 						content={getCleanContent()}

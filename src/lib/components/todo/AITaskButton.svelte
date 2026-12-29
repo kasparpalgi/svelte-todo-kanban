@@ -21,6 +21,8 @@
 
 	let {
 		onResult = (result: string) => {},
+		/** The card it is on: the AI may read its project. A note has none. */
+		todoId = undefined as string | undefined,
 		title = '',
 		content = '',
 		disabled = false,
@@ -63,6 +65,7 @@
 				},
 				body: JSON.stringify({
 					task: taskInput,
+					todoId,
 					title,
 					content,
 					model: aiModel

@@ -1,8 +1,6 @@
 /** @file src/routes/api/ai/+server.ts */
 import { json } from '@sveltejs/kit';
-import { aiModels } from '$lib/settings/aiModels';
-import { calculateCost } from '$lib/utils/aiCostUtils';
-import { resolveOpenAiKey } from '$lib/server/aiKey';
+import { completeAi } from '$lib/server/ai';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request, locals, platform }) => {
@@ -12,7 +10,7 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 		const {
 			text,
 			type = 'correct',
-			model = 'gpt-5-mini',
+			model,
 			context,
 			contentBefore,
 			contentAfter,
@@ -22,12 +20,6 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 		if (!text || typeof text !== 'string') {
 			return json({ error: 'Text is required' }, { status: 400 });
 		}
-
-		const { apiKey, errorResponse } = await resolveOpenAiKey(locals, platform);
-		if (errorResponse) return errorResponse;
-
-		const validModels = aiModels.map((m) => m.value);
-		const selectedModel = validModels.includes(model) ? model : 'gpt-5-mini';
 
 		let prompt = '';
 		if (type === 'correct') {
@@ -61,52 +53,21 @@ Return only the corrected text (and optional suggestion), nothing else. Make sur
 			prompt += `:\n\n"${text}"`;
 		}
 
-		const response = await fetch('https://api.openai.com/v1/chat/completions', {
-			method: 'POST',
-			headers: {
-				Authorization: `Bearer ${apiKey}`,
-				'Content-Type': 'application/json'
-			},
-			body: JSON.stringify({
-				model: selectedModel,
-				messages: [
-					{
-						role: 'user',
-						content: prompt
-					}
-				],
-				max_completion_tokens: 500
-			})
-		});
-
-		if (!response.ok) {
-			const error = await response.text();
-			console.error('OpenAI API error:', error);
-			return json({ error: 'AI service error' }, { status: 500 });
-		}
-
-		const data = await response.json();
-		const correctedText = data.choices[0]?.message?.content?.trim() || text;
-		const processingTime = Date.now() - startTime;
-		const inputTokens = data.usage?.prompt_tokens || 0;
-		const outputTokens = data.usage?.completion_tokens || 0;
-		const cachedTokens = data.usage?.prompt_tokens_details?.cached_tokens || 0;
-
-		const cost = await calculateCost(selectedModel, inputTokens, outputTokens, cachedTokens);
+		const { answer, errorResponse } = await completeAi(
+			{ locals, platform },
+			{ prompt, model, maxTokens: 500 }
+		);
+		if (errorResponse) return errorResponse;
+		const correctedText = answer.text || text;
 
 		return json({
 			original: text,
 			corrected: correctedText,
 			changed: correctedText !== text,
-			model: selectedModel,
-			processingTime,
-			cost,
-			tokens: {
-				input: inputTokens,
-				output: outputTokens,
-				cached: cachedTokens,
-				total: inputTokens + outputTokens
-			},
+			model: answer.model,
+			processingTime: Date.now() - startTime,
+			cost: answer.cost,
+			tokens: answer.tokens,
 			success: true
 		});
 	} catch (error) {

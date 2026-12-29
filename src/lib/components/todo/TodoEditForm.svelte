@@ -200,6 +200,7 @@
 								useContextualCorrection={!!editor}
 							/>
 							<AITaskButton
+								todoId={todo.id}
 								onResult={handleAITaskResult}
 								title={editData.title || ''}
 								content={getCleanContent()}

@@ -24,6 +24,7 @@ export type RunnerResults = {
 	upsertPricing: { affected: number };
 	recordUsage: Row<G.RunnerUpsertUsageMutation['insert_claude_usage_one']>;
 	usage: G.RunnerUsageQuery['claude_usage'];
+	requeueStuck: { found: number; queued: number };
 	hostedCards: {
 		lists: { id: string; name: string }[];
 		agentList: string | null;
