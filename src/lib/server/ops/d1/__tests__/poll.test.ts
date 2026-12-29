@@ -5,6 +5,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { d1, type D1 } from '$lib/server/db';
 import { migratedSqlite, sqliteD1 } from '$lib/server/db/__tests__/sqliteD1';
 import { ops, type OpName } from '../../index';
+import type { UserCtx } from '../../op';
 import { runOp } from '../../run';
 
 const B = '11111111-1111-4111-8111-111111111111';
@@ -36,6 +37,18 @@ describe('poll', () => {
 			board: '2026-11-13T10:00:00.000Z|2026-11-12T10:00:00.000Z',
 			unread: 1
 		});
+	});
+
+	it("a card write tells its board's fingerprint before and after (#291)", async () => {
+		const fingerprint = async () =>
+			((await run('poll', { boardId: B })) as { board: string }).board;
+		const from = await fingerprint();
+		const ctx: UserCtx = { userId: 'me', d1: db };
+		const T = '22222222-2222-4222-8222-222222222222';
+		sqlite.exec(`INSERT INTO todos (id, user_id, list_id, title, alias)
+			VALUES ('${T}', 'me', 'l1', 'Three', 'three')`);
+		await runOp('updateTodo', ctx, { id: T, set: { title: 'New' } });
+		expect(ctx.stamped).toEqual({ [B]: { from, to: await fingerprint() } });
 	});
 
 	it('gives only the unread count without a readable board', async () => {

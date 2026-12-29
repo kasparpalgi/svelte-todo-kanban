@@ -6,14 +6,18 @@ import type { z } from 'zod';
 import type { D1 } from '$lib/server/db';
 import type { Live } from '$lib/server/live/publish';
 
-/** `live` tells open tabs about a write (#278); absent where there is no HUB binding. */
-/** `defer` runs work after the answer (`waitUntil`), even when the tab that asked is gone. */
+/** `live` tells open tabs about a write (#278); absent where there is no HUB binding.
+ * `stamped` is what a write did to each board's fingerprint, for the tab that made it (#291).
+ * `defer` runs work after the answer (`waitUntil`), even when the tab that asked is gone. */
 export type Ctx = {
 	userId: string | null;
 	d1: D1;
 	live?: Live;
 	defer?: (work: Promise<unknown>) => void;
+	stamped?: Stamped;
 };
+/** Board id → its fingerprint (what `poll` answers) before and after the write. */
+export type Stamped = Record<string, { from: string; to: string }>;
 export type UserCtx = Ctx & { userId: string };
 
 type Auth = 'user' | 'public';

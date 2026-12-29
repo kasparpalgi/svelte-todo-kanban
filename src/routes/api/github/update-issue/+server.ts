@@ -2,7 +2,7 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getGithubToken, githubRequest } from '$lib/server/github';
-import { markIssue } from '$lib/server/github/routeCards';
+import { markSynced } from '$lib/server/github/routeCards';
 import { serverLog } from '$lib/server/log';
 import { opCtx } from '$lib/server/ops/run';
 
@@ -96,7 +96,7 @@ export const PATCH: RequestHandler = async ({ request: req, locals, platform }) 
 		);
 
 		// Update todo's synced_at timestamp
-		await markIssue(ctx, todoId, { github_synced_at: new Date().toISOString() });
+		await markSynced(ctx, todoId);
 
 		serverLog.info('GithubSync', 'Updated GitHub issue from todo', {
 			todoId,

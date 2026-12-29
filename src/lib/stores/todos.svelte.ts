@@ -2,6 +2,7 @@
 // The open board's cards. Every read and write goes through the data API (`call`, #229);
 // the server checks access and writes the activity rows and notifications itself.
 import { call, type OpInput, type OpOutput } from '$lib/api/call';
+import { onlyOwnWrites } from '$lib/api/ownWrites';
 import { browser } from '$app/environment';
 import type { BoardTodo, StoreResult, TodosState } from '$lib/types/todo';
 import { todoFilteringStore } from './todoFiltering.svelte';
@@ -47,11 +48,19 @@ function createTodosStore() {
 	function trackWrite<T>(write: Promise<T>): Promise<T> {
 		writesInFlight++;
 		writesStarted++;
-		return write.finally(() => writesInFlight--);
+		return write.finally(() => {
+			if (--writesInFlight > 0) return;
+			for (const settle of waiting.splice(0)) settle();
+		});
 	}
 
+	/** Resolves once no card write is in flight (at once when none is). */
+	const waiting: (() => void)[] = [];
+	const writesSettled = (): Promise<void> =>
+		writesInFlight ? new Promise((resolve) => waiting.push(resolve)) : Promise.resolve();
+
 	// Board fingerprint at the last full poll refresh (see refreshBoardTodosIfChanged).
-	const FULL_REFRESH_MS = 5 * 60 * 1000;
+	const FULL_REFRESH_MS = 30 * 60 * 1000;
 	let lastFingerprint: { boardId: string; value: string; at: number } | null = null;
 
 	/** Index of a todo by id, looked up fresh: an await may have replaced state.todos. */
@@ -659,14 +668,15 @@ function createTodosStore() {
 	/**
 	 * Poll entry point. `value` is the board's fingerprint from the `poll` op (a short
 	 * hash of its cards and lists); the full refreshBoardTodos() runs only when it
-	 * changed — or when the last full refresh is older than FULL_REFRESH_MS, which
-	 * picks up what the fingerprint cannot see (a comment edited in place). Returns
-	 * true when it refreshed.
+	 * changed by more than this tab's own writes, or when the last full refresh is older
+	 * than FULL_REFRESH_MS (a safety net: every write stamps the board). Returns true when
+	 * it refreshed.
 	 */
 	async function refreshBoardTodosIfChanged(boardId: string, value: string): Promise<boolean> {
 		if (!browser) return false;
 
 		const last = lastFingerprint;
+		if (last?.boardId === boardId && onlyOwnWrites(boardId, last.value, value)) last.value = value;
 		const unchanged =
 			last?.boardId === boardId && last.value === value && Date.now() - last.at < FULL_REFRESH_MS;
 		if (unchanged) return false;
@@ -908,6 +918,7 @@ function createTodosStore() {
 		deleteUpload,
 		refreshBoardTodos,
 		refreshBoardTodosIfChanged,
+		writesSettled,
 		assignUser,
 		unassignUser,
 		subscribeToTodo,

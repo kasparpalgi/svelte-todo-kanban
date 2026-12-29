@@ -2,7 +2,7 @@
 // What the GitHub routes read from and write back to a card (#264). The read goes through
 // the `getTodo` op first, so a card the caller cannot see is `null`; the writes check edit
 // rights and stamp `boards.changed_at`, which the 30 s poll compares.
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { canEdit, isMember } from '$lib/server/access';
 import { comments, todos, users } from '$lib/server/db/schema';
 import { requireCard, written } from '$lib/server/ops/d1/cardAccess';
@@ -115,6 +115,16 @@ export async function markIssue(
 ) {
 	const { boardId } = await requireCard(ctx, todoId, canEdit);
 	await written(ctx, [ctx.d1.update(todos).set(set).where(eq(todos.id, todoId))], [boardId]);
+}
+
+/** Notes that the card's issue is up to date. No board stamp and no push: nothing a tab
+ * shows changed, and each one made every open tab reload the board after a save (#291). */
+export async function markSynced(ctx: UserCtx, todoId: string) {
+	await requireCard(ctx, todoId, canEdit);
+	await ctx.d1
+		.update(todos)
+		.set({ github_synced_at: new Date().toISOString(), updated_at: sql`${todos.updated_at}` })
+		.where(eq(todos.id, todoId));
 }
 
 /** The GitHub id onto the caller's own comment, once it is posted. */

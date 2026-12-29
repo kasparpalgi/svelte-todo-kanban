@@ -18,6 +18,11 @@ export const stamp = (d1: D1, boardIds: (string | null | undefined)[]) =>
 		.set({ changed_at: new Date().toISOString() })
 		.where(inList(boards.id, [...new Set(boardIds.filter((id): id is string => !!id))]));
 
+/** What the poll compares: a board's two stamps as one string. */
+export const fingerprint = (
+	row?: { changed_at: string | null; updated_at: string | null } | null
+) => [row?.changed_at, row?.updated_at].join('|');
+
 const board = {
 	columns: { id: true, name: true, alias: true, sort_order: true, github_repo: true }
 } as const;

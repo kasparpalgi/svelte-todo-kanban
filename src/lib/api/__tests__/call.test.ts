@@ -28,6 +28,25 @@ describe('call', () => {
 		});
 	});
 
+	it('sends a read or an update again after a 503, but never a create', async () => {
+		vi.useFakeTimers();
+		const answers = [new Response('error code: 1102', { status: 503 })];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => answers.shift() ?? new Response('{"data":[]}', { status: 200 }))
+		);
+		const lists = call('getLists', {});
+		await vi.runAllTimersAsync();
+		expect(await lists).toEqual([]);
+		expect(fetch).toHaveBeenCalledTimes(2);
+		vi.useRealTimers();
+
+		respond(503, {});
+		const card = { listId: 'l', title: 't', sort_order: 1 };
+		await expect(call('createTodo', card)).rejects.toMatchObject({ status: 503 });
+		expect(fetch).toHaveBeenCalledTimes(1);
+	});
+
 	it('throws the server message with its status', async () => {
 		respond(400, { error: 'Invalid input: boardId Invalid UUID' });
 		await expect(call('poll', {})).rejects.toMatchObject({

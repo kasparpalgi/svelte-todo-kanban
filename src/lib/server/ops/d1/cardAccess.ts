@@ -13,8 +13,8 @@ import type { Card } from '../cardAccess';
 import type { ActivityRow } from '../cardActivity';
 import { OpError, type UserCtx } from '../op';
 import { cardDetail, oldest } from './cardRows';
-import { stamp } from './lists';
-import { inChunks, prepared } from './sql';
+import { fingerprint, stamp } from './lists';
+import { inChunks, inList, prepared } from './sql';
 
 export type Ctx = UserCtx & { d1: D1 };
 
@@ -125,7 +125,8 @@ type Effects = {
 /**
  * `writes`, then the boards' `changed_at` stamp (what the poll compares, #229), the activity
  * rows and the notifications (never to the caller), in one batch. Then tells the tabs on
- * those boards and bells (#278). Returns the writes' results.
+ * those boards and bells (#278), and leaves the stamps' before and after in `ctx.stamped`.
+ * Returns the writes' results.
  */
 export async function written(
 	ctx: Ctx,
@@ -135,7 +136,14 @@ export async function written(
 ) {
 	const { d1, userId } = ctx;
 	const items: BatchItem<'sqlite'>[] = [...writes];
-	if (boardIds.some(Boolean)) items.push(stamp(d1, boardIds));
+	const touched = [...new Set(boardIds.filter((id): id is string => !!id))];
+	const stamps = { id: boards.id, changed_at: boards.changed_at, updated_at: boards.updated_at };
+	if (touched.length) {
+		items.push(
+			d1.select(stamps).from(boards).where(inList(boards.id, touched)),
+			stamp(d1, touched).returning(stamps)
+		);
+	}
 	// Every bound column spelled out, so each row binds the parameters `inChunks` counts.
 	const rows = logs.map((log) => ({
 		id: crypto.randomUUID(),
@@ -163,10 +171,17 @@ export async function written(
 	if (sent.length) items.push(...inChunks(sent, (c) => d1.insert(notifications).values(c)));
 	const [first, ...rest] = items;
 	const results = (await d1.batch([first, ...rest])) as D1Result[];
-	ctx.live?.([
-		...boardIds.filter((id): id is string => !!id).map(boardChannel),
-		...sent.map((n) => userChannel(n.user_id))
-	]);
+	if (touched.length) {
+		type Stamps = { id: string; changed_at: string; updated_at: string }[];
+		const [before, after] = results.slice(writes.length) as unknown as [Stamps, Stamps];
+		ctx.stamped = Object.fromEntries(
+			after.map((row) => {
+				const from = fingerprint(before.find((b) => b.id === row.id));
+				return [row.id, { from, to: fingerprint(row) }];
+			})
+		);
+	}
+	ctx.live?.([...touched.map(boardChannel), ...sent.map((n) => userChannel(n.user_id))]);
 	return results;
 }
 

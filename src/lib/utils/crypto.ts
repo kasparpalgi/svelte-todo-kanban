@@ -6,11 +6,20 @@ import type { EncryptedData } from '$lib/types/common';
 const ALGORITHM = 'aes-256-gcm';
 const SALT = 'github-token-salt';
 
+// scrypt is slow on purpose: ~60 ms of CPU on the Worker, where Workers Free allows 10 a
+// request. Run on every GitHub sync, it got other requests killed (#291). The key depends
+// only on the secret, so derive it once per isolate.
+let derived: { secret: string; key: Buffer } | undefined;
+
 function getKey(): Buffer {
-	if (!env.SECRET_ENCRYPTION_KEY) {
+	const secret = env.SECRET_ENCRYPTION_KEY;
+	if (!secret) {
 		throw new Error('SECRET_ENCRYPTION_KEY is not defined');
 	}
-	return crypto.scryptSync(env.SECRET_ENCRYPTION_KEY, SALT, 32);
+	if (derived?.secret !== secret) {
+		derived = { secret, key: crypto.scryptSync(secret, SALT, 32) };
+	}
+	return derived.key;
 }
 
 export function encryptToken(text: string): string {

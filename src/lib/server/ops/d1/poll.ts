@@ -2,6 +2,7 @@
 // The 30 s poll on D1: one statement, the same `board` stamp parts as the Hasura op.
 import { sql } from 'drizzle-orm';
 import { boardRole, canRead } from '$lib/server/access';
+import { fingerprint } from './lists';
 import type { D1Run } from './types';
 
 const unread = (userId: string) =>
@@ -22,6 +23,5 @@ export const poll: D1Run<'poll'> = async (ctx, { boardId }) => {
 		updated_at: string | null;
 	}>(sql`select ${unread(userId)} as unread, b.changed_at, b.updated_at
 		from boards b where b.id = ${boardId}`);
-	const board = [row?.changed_at, row?.updated_at].join('|');
-	return { board, unread: row?.unread ?? 0 };
+	return { board: fingerprint(row), unread: row?.unread ?? 0 };
 };

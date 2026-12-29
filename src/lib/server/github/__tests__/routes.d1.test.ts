@@ -130,7 +130,8 @@ describe('issues and comments', () => {
 		const res = await updateIssue(event('me', body));
 		expect(await res.json()).toMatchObject({ success: true, state: 'closed' });
 		expect(card().github_synced_at).not.toBeNull();
-		expect(stamped()).toBe(true);
+		// Nothing on the board changed, so no tab reloads it (#291).
+		expect(stamped()).toBe(false);
 	});
 
 	it('create-comment writes the GitHub id onto the author’s comment only', async () => {

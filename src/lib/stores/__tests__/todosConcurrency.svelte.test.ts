@@ -6,6 +6,7 @@ import { todosStore } from '../todos.svelte';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { BoardTodo } from '$lib/types/todo';
 import { call } from '$lib/api/call';
+import { noteOwnWrite } from '$lib/api/ownWrites';
 
 vi.mock('../user.svelte', () => ({
 	userStore: {
@@ -181,14 +182,41 @@ describe('todosStore races (#209)', () => {
 			expect(fullFetches()).toBe(4);
 		});
 
-		it('still refreshes in full every 5 minutes, for what the fingerprint cannot see', async () => {
+		it('still refreshes in full every 30 minutes, as a safety net', async () => {
 			vi.useFakeTimers({ toFake: ['Date'] });
 			await todosStore.refreshBoardTodosIfChanged(board, fingerprint);
-			vi.setSystemTime(Date.now() + 4 * 60 * 1000);
+			vi.setSystemTime(Date.now() + 29 * 60 * 1000);
 			expect(await todosStore.refreshBoardTodosIfChanged(board, fingerprint)).toBe(false);
 			vi.setSystemTime(Date.now() + 2 * 60 * 1000);
 			expect(await todosStore.refreshBoardTodosIfChanged(board, fingerprint)).toBe(true);
 			expect(fullFetches()).toBe(4);
+		});
+
+		it("does not download the board again for this tab's own writes, only for others' (#291)", async () => {
+			await todosStore.refreshBoardTodosIfChanged(board, 'v0');
+			expect(fullFetches()).toBe(2);
+			// Two saves whose answers came back in the other order.
+			noteOwnWrite({ [board]: { from: 'v1', to: 'v2' } });
+			noteOwnWrite({ [board]: { from: 'v0', to: 'v1' } });
+			expect(await todosStore.refreshBoardTodosIfChanged(board, 'v2')).toBe(false);
+			expect(fullFetches()).toBe(2);
+			// Someone else's v3 came before this tab's next save.
+			noteOwnWrite({ [board]: { from: 'v3', to: 'v4' } });
+			expect(await todosStore.refreshBoardTodosIfChanged(board, 'v4')).toBe(true);
+			expect(fullFetches()).toBe(4);
+		});
+
+		it('writesSettled waits for the write in flight', async () => {
+			const update = deferred<unknown>();
+			mockCall(async (op) => (op === 'updateTodo' ? update.promise : {}));
+			const saving = todosStore.updateTodo('a', { sort_order: 0 });
+			let settled = false;
+			const waiting = todosStore.writesSettled().then(() => (settled = true));
+			await Promise.resolve();
+			expect(settled).toBe(false);
+			update.resolve(todo({ id: 'a' }));
+			await Promise.all([saving, waiting]);
+			expect(settled).toBe(true);
 		});
 
 		// #223: a drag/Ctrl+Arrow move is an optimistic sort_order write. A poll that

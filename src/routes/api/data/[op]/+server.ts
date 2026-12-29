@@ -30,8 +30,9 @@ export const POST: RequestHandler = async ({ params, request, locals, platform }
 	}
 
 	try {
-		const data = await runOp(name, opCtx(userId, platform), input.data);
-		return json({ data });
+		const ctx = opCtx(userId, platform);
+		const data = await runOp(name, ctx, input.data);
+		return json({ data, stamped: ctx.stamped });
 	} catch (error) {
 		if (error instanceof OpError) return fail(error.status, error.message);
 		serverLog.error('api/data', `${params.op} failed`, error);

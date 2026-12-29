@@ -9,7 +9,7 @@ import { boards as boardTable, lists, todos } from '$lib/server/db/schema';
 import { publishBoards } from '$lib/server/live/publish';
 import { OpError, type Ctx } from '$lib/server/ops/op';
 import { githubJson, githubRepo } from '$lib/server/ops/d1/boardRows';
-import { inList, iso, sameText } from '$lib/server/ops/d1/sql';
+import { inChunks, iso, sameText } from '$lib/server/ops/d1/sql';
 import type { RunnerD1Run } from './types';
 
 export const board: RunnerD1Run<'board'> = async ({ d1 }, { repo }) => {
@@ -48,16 +48,39 @@ export const setBoardGithub: RunnerD1Run<'setBoardGithub'> = async ({ d1 }, { id
 };
 
 export const cards: RunnerD1Run<'cards'> = async ({ d1 }, { ids, paths }) => {
-	const rows = await d1
-		.select({ id: todos.id, task_file_path: todos.task_file_path, listName: lists.name })
-		.from(todos)
-		.leftJoin(lists, eq(lists.id, todos.list_id))
-		.where(ids ? inList(todos.id, ids) : inList(todos.task_file_path, paths ?? []))
-		.orderBy(asc(todos.created_at), asc(todos.id));
-	return rows.map(({ listName, ...card }) => ({
-		...card,
-		list: listName === null ? null : { name: listName }
-	}));
+	const column = ids ? todos.id : todos.task_file_path;
+	const wanted = [...new Set(ids ?? paths ?? [])].map((value) => ({ value }));
+	if (!wanted.length) return [];
+	// Bound one by one, not through `inList`: `json_each` counts a row read per value on top of
+	// the index lookup, and the runners' sweep was the biggest reader of all (#291).
+	const chunks = await d1.batch(
+		inChunks(wanted, (chunk) =>
+			d1
+				.select({
+					id: todos.id,
+					task_file_path: todos.task_file_path,
+					created_at: todos.created_at,
+					listName: lists.name
+				})
+				.from(todos)
+				.leftJoin(lists, eq(lists.id, todos.list_id))
+				.where(
+					inArray(
+						column,
+						chunk.map((c) => c.value)
+					)
+				)
+		)
+	);
+	const age = (c: { created_at: string | null; id: string }) => `${c.created_at ?? ''} ${c.id}`;
+	return chunks
+		.flat()
+		.sort((a, b) => (age(a) < age(b) ? -1 : 1))
+		.map(({ id, task_file_path, listName }) => ({
+			id,
+			task_file_path,
+			list: listName === null ? null : { name: listName }
+		}));
 };
 
 /** `generate_unique_alias_for_user_todo`: the title's alias, numbered when this user has it. */
@@ -97,7 +120,10 @@ export const stampCard = (d1: D1, todoId: string) =>
 
 /** Tells the tabs on the boards `stampCard` returned. */
 export const tell = (ctx: Ctx, ...stamped: { id: string }[][]) =>
-	publishBoards(ctx, stamped.flat().map((board) => board.id));
+	publishBoards(
+		ctx,
+		stamped.flat().map((board) => board.id)
+	);
 
 export const createCard: RunnerD1Run<'createCard'> = async (ctx, card) => {
 	const { d1 } = ctx;

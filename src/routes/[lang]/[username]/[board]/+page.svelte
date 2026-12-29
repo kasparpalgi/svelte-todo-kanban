@@ -140,7 +140,14 @@
 	// Changes made by other users/tabs/devices show up without a manual refresh: the
 	// shared poll (every 30 s, and when the tab becomes visible) returns a fingerprint
 	// of the board, and only a changed one refetches cards, lists and boards (#227).
-	async function refreshBoardInBackground({ boardId, board }: PollResult) {
+	let latestPoll: PollResult | null = null;
+	async function refreshBoardInBackground(result: PollResult) {
+		const { boardId, board } = result;
+		latestPoll = result;
+		// The push for this tab's own save can beat the save's answer, which tells that the
+		// change is only that (#291). A newer poll meanwhile takes over.
+		await todosStore.writesSettled();
+		if (latestPoll !== result) return;
 		if (!board || !boardId || boardId !== listsStore.selectedBoard?.id) return;
 		// Not mid-drag: the drag's end polls again (TodoKanban).
 		if (actionState.isDragging()) return;
