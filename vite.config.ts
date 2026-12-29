@@ -1,3 +1,4 @@
+/// <reference types="@vitest/browser/providers/playwright" />
 /** @file vite.config.ts */
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, loadEnv, type Plugin, type ResolvedConfig } from 'vite';
@@ -121,7 +122,7 @@ export default defineConfig({
 					browser: {
 						enabled: true,
 						provider: 'playwright',
-						instances: [{ browser: 'chromium' }],
+						instances: [{ browser: 'chromium', launch: { channel: 'chrome' } }],
 						headless: true
 					},
 					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
