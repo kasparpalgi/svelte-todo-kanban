@@ -61,6 +61,10 @@ drizzle/                 # D1 migrations (`drizzle-kit generate`)
 
 **Runners** (#282): each Kanban runner holds a socket on the same Hub (`GET /api/runner/live`, bearer `RUNNER_API_TOKEN`). Once `writeTaskFile` (`$lib/server/taskSync`, run by `updateTodo` in `waitUntil`) has queued a card it calls `wakeRunners(ctx, repo)`, and the runner starts that repo at once instead of on its next poll (klarity-claude-kit `runner/src/live.js`).
 
+**Stuck cards** (#292): an hourly cron (`17 * * * *`, handler added by `scripts/worker-exports.mjs`) writes the task file of an agent-list card that never got one (`src/lib/server/taskSync/stuck.ts`); the runners no longer ask.
+
+**AI** (#292): `completeAi` (`src/lib/server/ai.ts`) serves every `/api/ai` route. `ADMIN_EMAILS` accounts get Opus 5.6 / medium on Karel's Claude subscription, with the board's repo to read, through `claude-gateway` (server repo, `Karel/claude-gateway/README.md`; Worker secret `CLAUDE_GATEWAY_TOKEN`, its value in `~/.config/claude-gateway.json` on Karel). Never open it to other users. They use OpenAI (`aiKey.ts`).
+
 **URLs**: `/[lang]/[username]/[boardAlias]/[todoAlias]` — aliases picked by the ops (`src/lib/server/db/rules.ts`: lowercase-hyphenated, globally unique for boards, user-scoped for todos)
 
 ---
