@@ -14,6 +14,10 @@ const config = {
 	preprocess: vitePreprocess(),
 	kit: {
 		adapter,
+		// With relative paths SvelteKit swaps the global `base` while it renders a page. A Worker
+		// stopped for its CPU limit in between never swapped it back, and that isolate answered
+		// 404 to every request, saves too, until the next deploy (#291).
+		paths: { relative: false },
 		serviceWorker: {
 			register: false
 		}
