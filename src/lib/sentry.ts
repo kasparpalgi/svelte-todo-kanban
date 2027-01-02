@@ -6,6 +6,7 @@
 import { browser, dev } from '$app/environment';
 import { env } from '$env/dynamic/public';
 import { PUBLIC_APP_ENV } from '$env/static/public';
+import { isNetworkError } from '$lib/utils/networkError';
 
 type Sdk = typeof import('./sentryClient');
 
@@ -24,7 +25,12 @@ export function sentry(): Promise<Sdk | null> {
 	if (!browser || !dsn) return Promise.resolve(null);
 	sdk ??= import('./sentryClient')
 		.then((Sentry) => {
-			Sentry.init(sentryOptions(dsn));
+			Sentry.init({
+				...sentryOptions(dsn),
+				// A dropped connection is not a bug. A missing chunk of the app can be one (#291).
+				beforeSend: (event, { originalException: error }) =>
+					isNetworkError(error) && !/imported module/.test(String(error)) ? null : event
+			});
 			return Sentry;
 		})
 		.catch(() => null);
@@ -43,7 +49,11 @@ export function reportLog({ level, component, message, data }: Reported, raw?: u
 		const error = raw instanceof Error ? raw : (raw as { error?: unknown } | null)?.error;
 		const context = { tags: { component }, extra: { message, data } };
 		if (error instanceof Error) Sentry.captureException(error, context);
-		else Sentry.captureMessage(text, { ...context, level: 'error' });
+		// Grouped by what it says: by stack, every message would be this one line (#291).
+		else {
+			const fingerprint = [component, message];
+			Sentry.captureMessage(text, { ...context, fingerprint, level: 'error' });
+		}
 	});
 }
 

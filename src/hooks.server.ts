@@ -280,9 +280,10 @@ const sentryHandle: Handle = async (input) => {
 	return (await sentry)(input);
 };
 
-/** Real bugs only: SvelteKit does not call this for error() throws; 404s are unknown routes. */
+/** Real bugs only: SvelteKit does not call this for error() throws, and its own 4xx are bad
+ * requests (404 unknown route, 405 a bot's POST to /xmlrpc.php, #291). */
 export const handleError: HandleServerError = ({ error, status, event }) => {
-	if (status !== 404) serverLog.error('hooks.server', `${event.route.id ?? 'no route'}`, error);
+	if (status >= 500) serverLog.error('hooks.server', `${event.route.id ?? 'no route'}`, error);
 	return { message: 'An unexpected error occurred' };
 };
 

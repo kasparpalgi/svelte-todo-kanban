@@ -26,9 +26,9 @@
 		error = event.error;
 		errorInfo = event.error?.stack || event.message || 'Unknown error';
 
+		// The Error itself: Sentry's own handler has it too, and drops the second one (#291)
 		loggingStore.error('ErrorBoundary', 'Uncaught error', {
-			message: event.error?.message,
-			stack: event.error?.stack,
+			error: event.error,
 			filename: event.filename,
 			lineno: event.lineno,
 			colno: event.colno
@@ -47,7 +47,7 @@
 			(reason instanceof Error && reason.message.startsWith('Failed to get JWT token'));
 		const fromExtension = isExtensionStack(reason?.stack);
 
-		const details = { reason: String(reason), stack: reason?.stack, isNetworkError };
+		const details = { reason: String(reason), error: reason, isNetworkError };
 		if (isNetworkError && fromExtension) {
 			// A browser extension wrapping fetch re-raises a failure request() already
 			// logged — 220 duplicate error rows in Oct 2026 (#209). Console only.

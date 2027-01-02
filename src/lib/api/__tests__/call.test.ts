@@ -1,6 +1,9 @@
 /** @file src/lib/api/__tests__/call.test.ts */
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { loggingStore } from '$lib/stores/logging.svelte';
 import { call } from '../call';
+
+vi.mock('$lib/stores/logging.svelte', () => ({ loggingStore: { error: vi.fn() } }));
 
 const respond = (status: number, body: unknown) =>
 	vi.stubGlobal(
@@ -53,5 +56,17 @@ describe('call', () => {
 			message: 'Invalid input: boardId Invalid UUID',
 			status: 400
 		});
+	});
+
+	it('reports a stopped Worker, not a failure our route has reported itself', async () => {
+		const card = { listId: 'l', title: 't', sort_order: 1 };
+		respond(500, { error: 'createTodo failed' });
+		await expect(call('createTodo', card)).rejects.toThrow('createTodo failed');
+		respond(503, {});
+		await expect(call('createTodo', card)).rejects.toThrow('createTodo failed (503)');
+
+		await vi.waitFor(() => expect(loggingStore.error).toHaveBeenCalled());
+		const messages = vi.mocked(loggingStore.error).mock.calls.map(([, message]) => message);
+		expect(new Set(messages)).toEqual(new Set(['createTodo failed (503)']));
 	});
 });

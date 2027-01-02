@@ -43,8 +43,9 @@ export async function call<K extends OpName>(op: K, input: OpInput<K>): Promise<
 
 	const body = await response.json().catch(() => ({}));
 	if (!response.ok) {
-		// A stopped Worker cannot report itself, so the browser does (#291).
-		if (response.status >= 500) {
+		// A stopped Worker cannot report itself, so the browser does. An `error` in the body
+		// means our route answered, and it has reported the failure with its stack (#291).
+		if (response.status >= 500 && !body.error) {
 			const message = `${op} failed (${response.status})`;
 			void import('$lib/stores/logging.svelte')
 				.then(({ loggingStore }) => loggingStore.error('api/call', message))

@@ -23,7 +23,8 @@
 				referrer: document.referrer || 'direct'
 			});
 		} else if (status >= 500) {
-			loggingStore.error('ErrorPage', `Server Error ${status}: ${errorData?.message || 'Unknown'}`, {
+			// Not an error again: handleError has reported it, with its stack (#291)
+			loggingStore.warn('ErrorPage', `Server Error ${status}: ${errorData?.message || 'Unknown'}`, {
 				status,
 				url,
 				error: errorData,

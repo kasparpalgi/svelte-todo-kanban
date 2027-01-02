@@ -3,6 +3,7 @@ import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
 import { RESERVED_ALIASES, normalizeTargetUrl } from '$lib/utils/shortcutAlias';
 import { isAdminEmail } from '$lib/server/admin';
+import { DEFAULT_LOCALE } from '$lib/constants/locale';
 
 const KNOWN_LANGUAGES = new Set(['en', 'cs', 'et']);
 
@@ -30,6 +31,12 @@ export const load: LayoutServerLoad = async (event) => {
 			console.warn('[layout.server] shortcut lookup failed', err);
 		}
 		if (target) throw redirect(302, normalizeTargetUrl(target));
+	}
+
+	// A language we do not have breaks every date on the page: old links to
+	// /[object Object]/… still open this way (#291).
+	if (!isSingleSegment && !KNOWN_LANGUAGES.has(params.lang)) {
+		throw redirect(302, url.pathname.replace(/^\/[^/]+/, `/${DEFAULT_LOCALE}`) + url.search);
 	}
 
 	const session = await locals.auth();
